@@ -282,6 +282,8 @@ test("an API key is never stored in clear text, and forgotten in a new tab unles
     await page
       .getByRole("button", { name: "Save Configuration", exact: true })
       .click();
+    // Saved once the toast shows: encrypting first loads pqbox (WebAssembly)
+    await expect(page.getByText("Settings Saved").first()).toBeVisible();
   };
   /** The key the settings show in a fresh tab, once decrypted. */
   const keyInNewTab = async () => {
@@ -310,7 +312,9 @@ test("an API key is never stored in clear text, and forgotten in a new tab unles
   await saveKey(true);
   const dump = await storageDump(page, context);
   expect(dump).not.toContain("sk-tab-secret");
-  expect(dump).toContain("CryptoKey extractable=false");
+  // The key sealed by pqbox (XChaCha20-Poly1305) under a 256-bit key
+  expect(dump).toContain("sealed v3 PQB");
+  expect(dump).toContain("key v3 32 bytes");
   expect(await keyInNewTab()).toBe("sk-tab-secret");
   expect(await context.cookies()).toEqual([]);
 
@@ -319,70 +323,6 @@ test("an API key is never stored in clear text, and forgotten in a new tab unles
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.getByText("Settings cleared")).toBeVisible();
   expect(await keyInNewTab()).toBe("");
-});
-
-test("settings saved in cookies by older versions are migrated, encrypted", async ({
-  page,
-  context,
-}) => {
-  const url = "http://127.0.0.1:3100";
-  await context.addCookies([
-    { name: "csv-ai-api-key", value: "sk-legacy", url },
-    { name: "csv-ai-provider", value: "anthropic", url },
-    { name: "csv-ai-model", value: "claude-legacy", url },
-    { name: "csv-ai-theme", value: "light", url },
-  ]);
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveClass(/light/);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        JSON.parse(localStorage.getItem("csv-ai-analyzer:settings") ?? "{}"),
-      ),
-    )
-    .toMatchObject({
-      providerId: "anthropic",
-      model: "claude-legacy",
-      rememberKey: true,
-    });
-  await expect
-    .poll(async () =>
-      (await context.cookies()).filter((c) => c.name.startsWith("csv-ai")),
-    )
-    .toEqual([]);
-  expect(await storageDump(page, context)).not.toContain("sk-legacy");
-  await page.getByRole("button", { name: "API settings", exact: true }).click();
-  await expect(
-    page.getByLabel("Provider API Key", { exact: true }),
-  ).toHaveValue("sk-legacy");
-});
-
-test("a key v1.16 kept in clear text is re-encrypted", async ({
-  page,
-  context,
-}) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("seeded")) return;
-    sessionStorage.setItem("seeded", "1");
-    localStorage.setItem(
-      "csv-ai-settings",
-      JSON.stringify({
-        model: "gpt-x",
-        providerId: "openai",
-        rememberKey: true,
-      }),
-    );
-    localStorage.setItem("csv-ai-api-key", "sk-clear-text");
-  });
-  await page.goto("/");
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("csv-ai-api-key")))
-    .toBeNull();
-  expect(await storageDump(page, context)).not.toContain("sk-clear-text");
-  await page.getByRole("button", { name: "API settings", exact: true }).click();
-  await expect(
-    page.getByLabel("Provider API Key", { exact: true }),
-  ).toHaveValue("sk-clear-text");
 });
 
 const liveModel = (id: string, name: string) => ({

@@ -139,8 +139,9 @@ export default function LegalPage() {
               <p>This site uses no cookies. What it stores in your browser:</p>
               <ul className="list-inside list-disc space-y-1 text-gray-400">
                 <li>
-                  Your API key, never in clear text: it is encrypted (AES-GCM)
-                  with a browser key that cannot be exported, kept in{" "}
+                  Your API key, never in clear text: it is encrypted with
+                  XChaCha20-Poly1305 (through the pqbox library) under a random
+                  256-bit key kept in{" "}
                   <code className="rounded bg-white/10 px-1 text-xs">
                     IndexedDB
                   </code>
@@ -166,9 +167,10 @@ export default function LegalPage() {
                   use HTTPS, or plain HTTP on this computer (Ollama, LM Studio)
                 </li>
                 <li>
-                  A dump of the browser&apos;s storage only shows encrypted
-                  bytes, but code running in this page, or a malicious browser
-                  extension, can still have the browser decrypt the key: avoid
+                  The key never appears in clear in the browser&apos;s storage,
+                  but the encryption key is kept in the same browser: code
+                  running in this page, a malicious browser extension, or anyone
+                  with a copy of your browser profile can decrypt it. Avoid
                   &quot;Remember&quot; on shared computers
                 </li>
               </ul>

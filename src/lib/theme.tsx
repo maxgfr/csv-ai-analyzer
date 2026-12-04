@@ -8,8 +8,6 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
-import Cookies from "js-cookie";
-import { removeLegacyCookie } from "./storage";
 
 export type ThemeMode = "light" | "dark" | "auto";
 
@@ -29,18 +27,15 @@ interface ThemeContextValue {
  * the same key, then the legacy one.
  */
 export const THEME_STORAGE_KEY = "csv-ai-analyzer:theme";
-/** The key (localStorage, and before that a cookie) older versions used. */
+/** The localStorage key older versions used. */
 export const LEGACY_THEME_KEY = "csv-ai-theme";
 
-/** Saved theme, migrating the key and the cookie used by older versions. */
+/** Saved theme, migrating the key older versions used. */
 function loadThemeMode(): ThemeMode {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (isThemeMode(stored)) return stored;
-    const cookie = Cookies.get(LEGACY_THEME_KEY);
-    if (cookie !== undefined) removeLegacyCookie(LEGACY_THEME_KEY);
-    const previous = window.localStorage.getItem(LEGACY_THEME_KEY);
-    const legacy = isThemeMode(previous) ? previous : cookie;
+    const legacy = window.localStorage.getItem(LEGACY_THEME_KEY);
     if (isThemeMode(legacy)) {
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, legacy);

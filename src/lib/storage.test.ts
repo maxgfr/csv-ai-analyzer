@@ -11,7 +11,6 @@ import {
   wereSettingsKept,
   type StoredSettings,
 } from "./storage";
-import { secureStorage } from "llm-connect";
 
 const base: StoredSettings = {
   apiKey: "sk-test",
@@ -19,12 +18,6 @@ const base: StoredSettings = {
   providerId: "openai",
   language: "fr",
 };
-
-const cookieNames = () =>
-  document.cookie
-    .split(";")
-    .map((c) => c.split("=")[0]!.trim())
-    .filter(Boolean);
 
 /** Everything IndexedDB holds for the app. */
 function readSecrets(dbName = "csv-ai-analyzer-secrets"): Promise<unknown[]> {
@@ -60,13 +53,9 @@ async function keyInClear(key: string) {
       ),
     )
     .join("\n");
-  const secrets = (await readSecrets()).filter(
-    (v) => !(v instanceof CryptoKey),
-  );
+  const secrets = await readSecrets();
   const bytes = secrets
-    .map((v) =>
-      new TextDecoder().decode((v as { ciphertext: ArrayBuffer }).ciphertext),
-    )
+    .map((v) => new TextDecoder().decode(v as Uint8Array))
     .join("\n");
   return [document.cookie, webStorage, JSON.stringify(secrets), bytes].some(
     (text) => text.includes(key),
@@ -92,9 +81,12 @@ describe("API settings storage", () => {
   it("keeps the key encrypted for the tab unless remembered", async () => {
     await saveApiSettings(base);
     expect(await keyInClear("sk-test")).toBe(false);
-    expect(sessionStorage.getItem("csv-ai-analyzer:settings-key")).toContain(
-      "ciphertext",
-    );
+    // The sealed record in base64: llm-connect's format version byte (3) first
+    expect(
+      atob(sessionStorage.getItem("csv-ai-analyzer:settings-key")!).charCodeAt(
+        0,
+      ),
+    ).toBe(3);
     reload();
     expect(await loadApiSettings()).toMatchObject({
       ...base,
@@ -107,14 +99,20 @@ describe("API settings storage", () => {
     expect(await loadApiSettings()).toBeNull();
   });
 
-  it("keeps a remembered key encrypted in IndexedDB, under a non-extractable key", async () => {
+  it("keeps a remembered key encrypted in IndexedDB with pqbox (XChaCha20-Poly1305)", async () => {
     await saveApiSettings({ ...base, rememberKey: true });
     expect(await keyInClear("sk-test")).toBe(false);
     expect(sessionStorage.length).toBe(0);
-    const cryptoKey = (await readSecrets()).find(
-      (v) => v instanceof CryptoKey,
-    ) as CryptoKey;
-    expect(cryptoKey.extractable).toBe(false);
+    const secrets = await readSecrets();
+    // The key record (0x03 ‖ 32 bytes) and the sealed key (0x03 ‖ pqbox ciphertext)
+    const record = secrets.find(
+      (v) => (v as Uint8Array).length !== 33,
+    ) as Uint8Array;
+    expect(record[0]).toBe(3);
+    // A pqbox AEAD ciphertext: "PQB" magic, AEAD type 0x31, XChaCha20-Poly1305
+    expect([...record.subarray(1, 4), record[5], record[6]]).toEqual([
+      0x50, 0x51, 0x42, 0x31, 0x01,
+    ]);
     reload();
     expect(await loadApiSettings()).toMatchObject({
       apiKey: "sk-test",
@@ -127,53 +125,45 @@ describe("API settings storage", () => {
     expect(document.cookie).toBe("");
   });
 
-  it("re-encrypts a key v1.16 kept in clear text, with the same remember choice", async () => {
-    localStorage.setItem(
-      "csv-ai-settings",
-      JSON.stringify({
-        model: "claude-x",
-        providerId: "anthropic",
-        language: "de",
-        rememberKey: true,
-      }),
+  it("forgets a key whose ciphertext was tampered with", async () => {
+    await saveApiSettings(base);
+    const bytes = Uint8Array.from(
+      atob(sessionStorage.getItem("csv-ai-analyzer:settings-key")!),
+      (c) => c.charCodeAt(0),
     );
-    localStorage.setItem("csv-ai-api-key", "sk-remembered");
-    expect(await loadApiSettings()).toMatchObject({
-      apiKey: "sk-remembered",
-      model: "claude-x",
-      language: "de",
-      rememberKey: true,
-    });
-    expect(localStorage.getItem("csv-ai-api-key")).toBeNull();
-    expect(await keyInClear("sk-remembered")).toBe(false);
+    bytes[bytes.length - 1]! ^= 1;
+    sessionStorage.setItem(
+      "csv-ai-analyzer:settings-key",
+      btoa(String.fromCharCode(...bytes)),
+    );
     reload();
-    expect(await loadApiSettings()).toMatchObject({ apiKey: "sk-remembered" });
-
-    sessionStorage.setItem("csv-ai-api-key", "sk-tab");
-    expect(await loadApiSettings()).toMatchObject({
-      apiKey: "sk-tab",
-      rememberKey: false,
-    });
-    expect(sessionStorage.getItem("csv-ai-api-key")).toBeNull();
-    expect(await keyInClear("sk-tab")).toBe(false);
+    expect(await loadApiSettings()).toBeNull();
   });
 
-  it("migrates legacy cookies once and deletes them", async () => {
-    document.cookie = "csv-ai-api-key=sk-legacy";
-    document.cookie = "csv-ai-model=claude-x";
-    document.cookie = "csv-ai-provider=anthropic";
-    document.cookie = "csv-ai-language=de";
-    expect(await loadApiSettings()).toMatchObject({
-      apiKey: "sk-legacy",
-      model: "claude-x",
-      providerId: "anthropic",
-      language: "de",
-      rememberKey: true,
-    });
-    expect(cookieNames().filter((n) => n.startsWith("csv-ai"))).toEqual([]);
-    expect(await keyInClear("sk-legacy")).toBe(false);
+  it("does not read a key stored by earlier versions (AES-GCM): asks for it again", async () => {
+    // What v1.17 left in sessionStorage
+    localStorage.setItem(
+      "csv-ai-analyzer:settings",
+      JSON.stringify({ model: "gpt-5-mini", providerId: "openai" }),
+    );
+    sessionStorage.setItem(
+      "csv-ai-analyzer:settings-key",
+      JSON.stringify({ v: 2, iv: "AAAAAAAAAAAAAAAA", ciphertext: "AAAA" }),
+    );
     reload();
-    expect(await loadApiSettings()).toMatchObject({ apiKey: "sk-legacy" });
+    expect(await loadApiSettings()).toBeNull();
+    expect(await keyInClear("sk-test")).toBe(false);
+  });
+
+  it("forgets a key sealed under another encryption key", async () => {
+    await saveApiSettings(base);
+    const sealed = sessionStorage.getItem("csv-ai-analyzer:settings-key")!;
+    // Clearing removes the encryption key; a new save creates another one
+    await clearApiSettings();
+    await saveApiSettings({ ...base, apiKey: "sk-other" });
+    sessionStorage.setItem("csv-ai-analyzer:settings-key", sealed);
+    reload();
+    expect(await loadApiSettings()).toBeNull();
   });
 
   it("falls back to a known language and ignores corrupted preferences", async () => {
@@ -207,59 +197,6 @@ describe("API settings storage", () => {
     await expect(saveApiSettings(base)).resolves.toBe(false);
     reload();
     expect(await loadApiSettings()).toBeNull();
-  });
-});
-
-describe("names older versions used", () => {
-  const legacy = () =>
-    secureStorage({ prefsKey: "csv-ai-settings", dbName: "csv-ai-secrets" });
-
-  it("moves settings and a remembered key to the app-named keys, then erases the old copy", async () => {
-    await legacy().save(base, { rememberKey: true });
-    expect(await loadApiSettings()).toMatchObject({
-      ...base,
-      rememberKey: true,
-    });
-    expect(localStorage.getItem("csv-ai-settings")).toBeNull();
-    expect((await indexedDB.databases()).map((db) => db.name)).not.toContain(
-      "csv-ai-secrets",
-    );
-    expect(await keyInClear("sk-test")).toBe(false);
-    reload();
-    expect(await loadApiSettings()).toMatchObject({ apiKey: "sk-test" });
-  });
-
-  it("moves a key kept for the tab", async () => {
-    await legacy().save(base, { rememberKey: false });
-    expect(await loadApiSettings()).toMatchObject({
-      apiKey: "sk-test",
-      rememberKey: false,
-    });
-    expect(sessionStorage.getItem("csv-ai-settings-key")).toBeNull();
-    expect(sessionStorage.getItem("csv-ai-analyzer:settings-key")).toContain(
-      "ciphertext",
-    );
-  });
-
-  it("keeps the old copy when the new one cannot be stored", async () => {
-    await legacy().save(base, { rememberKey: true });
-    const original = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-      this: Storage,
-      key: string,
-      value: string,
-    ) {
-      if (key === "csv-ai-analyzer:settings")
-        throw new DOMException("Full", "QuotaExceededError");
-      original.call(this, key, value);
-    });
-    await loadApiSettings();
-    expect(localStorage.getItem("csv-ai-settings")).not.toBeNull();
-    expect(localStorage.getItem("csv-ai-analyzer:settings")).toBeNull();
-    vi.restoreAllMocks();
-    reload();
-    expect(await loadApiSettings()).toMatchObject({ apiKey: "sk-test" });
-    expect(localStorage.getItem("csv-ai-settings")).toBeNull();
   });
 });
 

@@ -102,10 +102,11 @@ const jsonLd = {
   softwareVersion: "1.0.0",
 };
 
-// 'unsafe-eval' is only needed by the dev server (React Refresh / Turbopack)
+// 'unsafe-eval' is only needed by the dev server (React Refresh / Turbopack);
+// 'wasm-unsafe-eval' lets pqbox, which encrypts the API key, run its WebAssembly
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   // AI calls go straight to the provider (https) or to a local server
   "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",

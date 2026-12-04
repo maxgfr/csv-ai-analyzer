@@ -30,6 +30,13 @@ const config = {
 
   // Always use trailing slash for GitHub Pages compatibility
   trailingSlash: true,
+
+  turbopack: {
+    resolveAlias: {
+      // llm-connect's optional in-page models (webslm) are not offered here
+      "webslm/ai-sdk": "./src/lib/webslm-unavailable.ts",
+    },
+  },
 };
 
 export default config;

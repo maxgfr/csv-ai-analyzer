@@ -617,6 +617,8 @@ test("a remembered key is stored encrypted and still sent after a reload", async
   await page
     .getByRole("button", { name: "Save Configuration", exact: true })
     .click();
+  // Saved once the toast shows: encrypting first loads pqbox (WebAssembly)
+  await expect(page.getByText("Settings Saved").first()).toBeVisible();
   expect(await storageDump(page, context)).not.toContain("sk-e2e-secret");
 
   await page.reload();

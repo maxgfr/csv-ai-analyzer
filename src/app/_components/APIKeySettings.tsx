@@ -475,7 +475,7 @@ export function APIKeySettings({
                 id="api-key-storage-hint"
                 className="mt-2 text-xs text-gray-500"
               >
-                🔒 Encrypted with a browser key that cannot be exported,{" "}
+                🔒 Encrypted (XChaCha20-Poly1305, via pqbox) in this browser,{" "}
                 {draft.rememberKey
                   ? "and kept on this device until you clear it. "
                   : "for this tab only: forgotten when you close it. "}

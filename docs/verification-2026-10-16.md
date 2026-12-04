@@ -1,3 +1,5 @@
+> Historical record of 2026-10-16. Since then the API key is encrypted with XChaCha20-Poly1305 through pqbox (llm-connect 3), not with AES-GCM under a non-extractable `CryptoKey`; see the README.
+
 # Verification — 2026-10-16
 
 Scope: AI settings on llm-connect 1.1 (encrypted key, live catalog, SDKs on
