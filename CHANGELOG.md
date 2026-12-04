@@ -1,3 +1,15 @@
+# [2.0.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v1.17.9...v2.0.0) (2026-12-04)
+
+
+* feat!: encrypt the API key with pqbox through llm-connect 3 ([#31](https://github.com/maxgfr/csv-ai-analyzer/issues/31)) ([0900fd7](https://github.com/maxgfr/csv-ai-analyzer/commit/0900fd7f544cd963d4f5925331c521bf78ab5f14)), closes [#30](https://github.com/maxgfr/csv-ai-analyzer/issues/30)
+
+
+### BREAKING CHANGES
+
+* csv-charts-ai requires ai 7 and @ai-sdk/* 4. API keys
+saved by earlier versions of the app are not read and must be entered
+again.
+
 ## [1.17.9](https://github.com/maxgfr/csv-ai-analyzer/compare/v1.17.8...v1.17.9) (2026-11-02)
 
 
