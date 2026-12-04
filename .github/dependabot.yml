@@ -1,0 +1,42 @@
+version: 2
+updates:
+  # pnpm workspace: the app and packages/csv-charts-ai
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 3
+    groups:
+      dependencies:
+        patterns:
+          - "*"
+    commit-message:
+      # Runtime dependencies (llm-connect, pqbox through it) ship in a release; tooling does not
+      prefix: fix
+      prefix-development: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
+      include: scope
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope

@@ -132,11 +132,12 @@ it("sends Anthropic-compatible keys to the provider's own URL", async () => {
     RequestInit,
   ];
   expect(url).toBe("https://api.minimax.io/anthropic/v1/messages");
+  // llm-connect 2 sends Anthropic's browser header to api.anthropic.com only
   expect(
     new Headers(options.headers).get(
       "anthropic-dangerous-direct-browser-access",
     ),
-  ).toBe("true");
+  ).toBeNull();
 });
 
 it("falls back to the default SDK when the provider has no npm package", async () => {

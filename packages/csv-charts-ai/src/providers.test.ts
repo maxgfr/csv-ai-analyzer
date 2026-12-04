@@ -68,6 +68,8 @@ describe("provider registry", () => {
       apiKey: "",
       model: "llama3.2",
       baseURL: "http://localhost:11434/v1",
+      // llm-connect 2 routes every call through its guarded fetch
+      fetch: expect.any(Function),
     });
     expect(model).toHaveProperty("modelId", "llama3.2");
   });

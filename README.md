@@ -39,7 +39,7 @@ A modern, elegant application to analyze your CSV and Excel (.xlsx) files with A
 
 ### 🔒 Privacy
 - **Local or direct-to-provider**: the app does not store your data. Processing can happen in your browser when using a self-hosted/custom endpoint; otherwise API calls go directly to the chosen AI provider.
-- **API keys stored locally and encrypted** in your browser (AES-GCM, non-extractable key), never in clear text
+- **API keys stored locally and encrypted** in your browser (XChaCha20-Poly1305 under a random 256-bit key, via [pqbox](https://github.com/maxgfr/pqbox)), never in clear text
 - **No tracking** or third-party cookies
 
 ### 🐳 Self-Hostable
@@ -267,6 +267,23 @@ Chart types: `bar`, `line`, `area`, `scatter`, `pie`. Aggregations: `sum`, `avg`
 
 See the full documentation with all options and examples in [`packages/csv-charts-ai/README.md`](packages/csv-charts-ai/README.md).
 
+## Cryptography
+
+The app does no cryptography of its own. The one secret it stores, the AI provider's API key, is
+encrypted by [llm-connect](https://github.com/maxgfr/llm-models/tree/main/packages/llm-connect)'s
+`secureStorage` with [pqbox](https://github.com/maxgfr/pqbox): XChaCha20-Poly1305 under a random
+256-bit key kept in IndexedDB, a fresh nonce on every save, the record bound to its name
+(`llm-connect/v3/sealed-value`) and prefixed with a format version byte. A key saved by an earlier
+version is not read: the settings ask for it again. The encryption key sits next to the
+ciphertext, so script running in the page could decrypt it; the Content-Security-Policy is what
+keeps foreign script out. pqbox runs as WebAssembly, hence `'wasm-unsafe-eval'` in that policy.
+
+What stays outside pqbox:
+
+- **TLS**: requests to the AI providers and to the model catalog use the browser's HTTPS.
+- **Provider authentication**: the API key travels in the provider's own header, as its API defines.
+- **`crypto.randomUUID()`** names manual charts: an identifier, not a secret.
+
 ## 🛠️ Tech Stack
 
 | Technology | Usage |
@@ -279,7 +296,8 @@ See the full documentation with all options and examples in [`packages/csv-chart
 | **react-markdown** | Markdown rendering for AI responses |
 | **rehype-highlight** | Syntax highlighting in code blocks |
 | **Lucide React** | Modern icons |
-| **js-cookie** | Secure local persistence |
+| **llm-connect** | AI settings: provider catalog, connection test, API key encrypted at rest |
+| **pqbox** | Cryptography (through llm-connect): XChaCha20-Poly1305 for the stored API key |
 | **tsup** | Package bundling for `csv-charts-ai` |
 | **semantic-release** | Automated npm publishing via CI |
 

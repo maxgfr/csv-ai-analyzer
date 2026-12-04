@@ -2,7 +2,8 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 /**
  * Everything the browser keeps for the page: cookies, localStorage,
- * sessionStorage and IndexedDB (values, and ciphertext bytes read as text).
+ * sessionStorage and IndexedDB (values, and the bytes of keys and sealed
+ * records read as text).
  */
 export async function storageDump(page: Page, context: BrowserContext) {
   const pageData = await page.evaluate(async () => {
@@ -32,16 +33,17 @@ export async function storageDump(page: Page, context: BrowserContext) {
           request.onerror = () => reject(request.error);
         });
         for (const value of values) {
-          if (value instanceof CryptoKey) {
-            idb.push(`CryptoKey extractable=${value.extractable}`);
-            continue;
+          // llm-connect's sealed store: the key record (0x03 ‖ 32 bytes) or
+          // a sealed value (0x03 ‖ pqbox ciphertext, which starts with "PQB")
+          if (value instanceof Uint8Array) {
+            const kind =
+              value.length === 33
+                ? `key v${value[0]} ${value.length - 1} bytes`
+                : `sealed v${value[0]} ${String.fromCharCode(...value.subarray(1, 4))}`;
+            idb.push(`${kind}: ${new TextDecoder().decode(value)}`);
+          } else {
+            idb.push(JSON.stringify(value));
           }
-          const { ciphertext } = (value ?? {}) as { ciphertext?: ArrayBuffer };
-          idb.push(
-            ciphertext
-              ? new TextDecoder().decode(ciphertext)
-              : JSON.stringify(value),
-          );
         }
       }
       db.close();
