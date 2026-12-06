@@ -259,7 +259,9 @@ test("changing provider saves a model of that provider", async ({ page }) => {
       JSON.parse(localStorage.getItem("csv-ai-analyzer:settings") ?? "{}"),
     );
   // PQBox initializes asynchronously before encrypted settings are committed.
-  await expect.poll(async () => (await readSaved()).providerId).toBe("anthropic");
+  await expect
+    .poll(async () => (await readSaved()).providerId)
+    .toBe("anthropic");
   const saved = await readSaved();
   expect(Object.keys(catalog.anthropic!.models)).toContain(saved.model);
 });
