@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.0...v2.0.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **security:** align application cryptography with PQBox ([#38](https://github.com/maxgfr/csv-ai-analyzer/issues/38)) ([130c701](https://github.com/maxgfr/csv-ai-analyzer/commit/130c701c20f339e4965d214ffc8d4528eb1b270f))
+
 # [2.0.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v1.17.9...v2.0.0) (2026-12-04)
 
 
