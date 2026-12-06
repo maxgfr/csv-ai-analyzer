@@ -1,0 +1,16 @@
+name: PQBox integration policy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    uses: maxgfr/pqbox/.github/workflows/consumer-policy.yml@5d51b85a666deaaba2195527db8a54b75a2c2cc3
+    with:
+      policy-ref: 5d51b85a666deaaba2195527db8a54b75a2c2cc3
+      require-llm-connect: true
