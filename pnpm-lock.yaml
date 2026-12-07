@@ -45,8 +45,8 @@ importers:
         specifier: ^0.18.2
         version: 0.18.2
       llm-connect:
-        specifier: ^3.0.5
-        version: 3.0.5(@ai-sdk/anthropic@4.0.114(zod@4.6.7))(@ai-sdk/gateway@4.0.161(zod@4.6.7))(@ai-sdk/google@4.0.131(zod@4.6.7))(@ai-sdk/mistral@4.0.94(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.99(zod@4.6.7))(@ai-sdk/openai@4.0.128(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.2.4)
+        specifier: ^3.0.7
+        version: 3.0.7(@ai-sdk/anthropic@4.0.114(zod@4.6.7))(@ai-sdk/gateway@4.0.161(zod@4.6.7))(@ai-sdk/google@4.0.131(zod@4.6.7))(@ai-sdk/mistral@4.0.94(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.99(zod@4.6.7))(@ai-sdk/openai@4.0.128(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.2.4)
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@19.2.4)
@@ -163,8 +163,8 @@ importers:
         specifier: ^30.0.1
         version: 30.0.1
       llm-models:
-        specifier: ^1.10.0
-        version: 1.10.0
+        specifier: ^1.16.5
+        version: 1.16.5
       postcss:
         specifier: ^8.5.23
         version: 8.5.29
@@ -211,8 +211,8 @@ importers:
         specifier: ^7.0.188
         version: 7.0.188(zod@4.6.7)
       llm-connect:
-        specifier: ^3.0.5
-        version: 3.0.5(@ai-sdk/anthropic@4.0.114(zod@4.6.7))(@ai-sdk/gateway@4.0.161(zod@4.6.7))(@ai-sdk/google@4.0.131(zod@4.6.7))(@ai-sdk/mistral@4.0.94(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.99(zod@4.6.7))(@ai-sdk/openai@4.0.128(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.2.4)
+        specifier: ^3.0.7
+        version: 3.0.7(@ai-sdk/anthropic@4.0.114(zod@4.6.7))(@ai-sdk/gateway@4.0.161(zod@4.6.7))(@ai-sdk/google@4.0.131(zod@4.6.7))(@ai-sdk/mistral@4.0.94(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.99(zod@4.6.7))(@ai-sdk/openai@4.0.128(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.2.4)
       read-excel-file:
         specifier: ^7.0.2
         version: 7.0.2
@@ -2178,10 +2178,6 @@ packages:
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
 
-  commander@15.0.0:
-    resolution: {integrity: sha512-z67u4ZhzCL/Tydu1lJARtEZYWbWaN7oYLHbsuzocr6y4N6WZAagG3RQ4FW61V1/0+jImpj293XfrcYnd1qxtPg==}
-    engines: {node: '>=22.12.0'}
-
   commander@15.1.0:
     resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
     engines: {node: '>=22.12.0'}
@@ -3594,8 +3590,8 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  llm-connect@3.0.5:
-    resolution: {integrity: sha512-y9zeH/peuyXeK5YjUFSqNasZ7/8fsay/qwJj9NlvfbhmdTxpbsYRUl7hNIdPgScTGb1e4oGVrbDXWfIc/GIFzw==}
+  llm-connect@3.0.7:
+    resolution: {integrity: sha512-E+1N1ViUfl+ParH/OPO7+RIgASleHgoXhfSQKudoJIYb1jWFEmPt1ZvZZaiVDcGhiJOBnaHwR6RIpEZ6vajgSA==}
     peerDependencies:
       '@ai-sdk/anthropic': ^4.0.0
       '@ai-sdk/elevenlabs': ^3.0.0
@@ -3643,11 +3639,6 @@ packages:
         optional: true
       webslm:
         optional: true
-
-  llm-models@1.10.0:
-    resolution: {integrity: sha512-xzgdqNrpuKZ/wQ7QNTUEKvoHHod2mVtAtMNN22nBCRqGDg6ajJboFhgXVf/xIFOZF7uZZg3Qws77hWrAlxG/ww==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
 
   llm-models@1.16.5:
     resolution: {integrity: sha512-Qf5jz5zhEZveSTY7ydh5ijVo7ULeZYa2bEcaIul2YRNo29eGFAPNUBVejxbYAShPkiZnHGgFchdz18DNK+wqNg==}
@@ -4380,8 +4371,8 @@ packages:
     resolution: {integrity: sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==}
     engines: {node: ^10 || ^12 || >=14}
 
-  pqbox@1.2.1:
-    resolution: {integrity: sha512-QoFtmDOL+aheeJvzvRQk8GGzrSyb2tYGH7xFvJLn+dBHYLT1z8cwAHsPKs+FHSNfb19TxTCDJl1tVFUAEdheMg==}
+  pqbox@1.4.0:
+    resolution: {integrity: sha512-pZr3T7Oyx2QMObhbaZX41MGnlS9z9/nj4SEIfsp1sWzd97ML6qBjf3tNhpzuPsj9tkkLUvXvYmEPH7z7d1JYVQ==}
     engines: {node: '>=20'}
 
   prelude-ls@1.2.1:
@@ -7293,8 +7284,6 @@ snapshots:
 
   comma-separated-tokens@2.0.3: {}
 
-  commander@15.0.0: {}
-
   commander@15.1.0: {}
 
   commander@4.1.1: {}
@@ -8873,10 +8862,10 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  llm-connect@3.0.5(@ai-sdk/anthropic@4.0.114(zod@4.6.7))(@ai-sdk/gateway@4.0.161(zod@4.6.7))(@ai-sdk/google@4.0.131(zod@4.6.7))(@ai-sdk/mistral@4.0.94(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.99(zod@4.6.7))(@ai-sdk/openai@4.0.128(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.2.4):
+  llm-connect@3.0.7(@ai-sdk/anthropic@4.0.114(zod@4.6.7))(@ai-sdk/gateway@4.0.161(zod@4.6.7))(@ai-sdk/google@4.0.131(zod@4.6.7))(@ai-sdk/mistral@4.0.94(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.99(zod@4.6.7))(@ai-sdk/openai@4.0.128(zod@4.6.7))(ai@7.0.188(zod@4.6.7))(react@19.2.4):
     dependencies:
       llm-models: 1.16.5
-      pqbox: 1.2.1
+      pqbox: 1.4.0
     optionalDependencies:
       '@ai-sdk/anthropic': 4.0.114(zod@4.6.7)
       '@ai-sdk/gateway': 4.0.161(zod@4.6.7)
@@ -8886,15 +8875,6 @@ snapshots:
       '@ai-sdk/openai-compatible': 3.0.99(zod@4.6.7)
       ai: 7.0.188(zod@4.6.7)
       react: 19.2.4
-    transitivePeerDependencies:
-      - '@cfworker/json-schema'
-      - supports-color
-
-  llm-models@1.10.0:
-    dependencies:
-      '@modelcontextprotocol/sdk': 1.32.1(zod@4.6.7)
-      commander: 15.0.0
-      zod: 4.6.7
     transitivePeerDependencies:
       - '@cfworker/json-schema'
       - supports-color
@@ -9763,7 +9743,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  pqbox@1.2.1: {}
+  pqbox@1.4.0: {}
 
   prelude-ls@1.2.1: {}
 
