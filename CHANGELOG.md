@@ -1,3 +1,10 @@
+## [2.0.2](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.1...v2.0.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* update shared crypto and LLM dependencies ([e28d7f9](https://github.com/maxgfr/csv-ai-analyzer/commit/e28d7f90671bb2feba7629f6a72f956012f0c49d))
+
 ## [2.0.1](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.0...v2.0.1) (2026-12-06)
 
 
