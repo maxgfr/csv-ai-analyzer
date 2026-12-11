@@ -79,21 +79,21 @@
     }
   },
   "dependencies": {
-    "ai": "^7.0.188",
+    "ai": "^7.1.1",
     "llm-connect": "^3.0.7",
-    "read-excel-file": "^7.0.2",
+    "read-excel-file": "^9.3.25",
     "zod": "^4.1.13"
   },
   "devDependencies": {
-    "@types/react": "^19.2.7",
-    "@vitest/coverage-v8": "^5.0.4",
-    "lucide-react": "^0.556.0",
-    "react": "^19.2.4",
-    "recharts": "^3.5.1",
+    "@types/react": "^19.3.3",
+    "@vitest/coverage-v8": "^5.1.2",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.1",
+    "recharts": "^3.11.3",
     "tsup": "^9.0.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.3"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"
