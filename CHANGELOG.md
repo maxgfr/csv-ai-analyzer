@@ -1,3 +1,10 @@
+## [2.0.3](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.2...v2.0.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** override unzipper to ^0.12.5 for GHSA-2756-j7rr-9464 ([#42](https://github.com/maxgfr/csv-ai-analyzer/issues/42)) ([2bdd279](https://github.com/maxgfr/csv-ai-analyzer/commit/2bdd2797b42d67d35f8ed8f0db0526890304fc55))
+
 ## [2.0.2](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.1...v2.0.2) (2026-12-07)
 
 
