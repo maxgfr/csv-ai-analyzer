@@ -1,3 +1,10 @@
+## [2.2.1](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.0...v2.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update Next.js to 16.5, the AI SDK, lucide-react to 1 and the tools ([b4c9ba7](https://github.com/maxgfr/csv-ai-analyzer/commit/b4c9ba7a9971b3ce4b79e02c4c2a673aa1d125af))
+
 # [2.2.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.1.0...v2.2.0) (2026-12-23)
 
 
