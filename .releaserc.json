@@ -8,8 +8,26 @@
     { "name": "alpha", "prerelease": true }
   ],
   "plugins": [
-    "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "parserOpts": {
+          "headerPattern": "^(\\w*)(?:\\(([^()]*)\\))?!?: (.*)$",
+          "breakingHeaderPattern": "^(\\w*)(?:\\(([^()]*)\\))?!: (.*)$",
+          "noteKeywords": ["BREAKING CHANGE:", "BREAKING-CHANGE:"]
+        }
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "parserOpts": {
+          "headerPattern": "^(\\w*)(?:\\(([^()]*)\\))?!?: (.*)$",
+          "breakingHeaderPattern": "^(\\w*)(?:\\(([^()]*)\\))?!: (.*)$",
+          "noteKeywords": ["BREAKING CHANGE:", "BREAKING-CHANGE:"]
+        }
+      }
+    ],
     "@semantic-release/changelog",
     [
       "@semantic-release/npm",
