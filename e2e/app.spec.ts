@@ -189,8 +189,12 @@ test("comparison shows no average for a column without numbers", async ({
   });
   await page.getByRole("button", { name: "Import data", exact: true }).click();
   await page.getByRole("button", { name: /^Column statistics/ }).click();
+  // The data and its quality have "amount" rows too; only the statistics have a "Change"
+  const statistics = page.getByRole("table").filter({
+    has: page.getByRole("columnheader", { name: "Change", exact: true }),
+  });
   await expect(
-    page.getByRole("row", { name: /^amount/ }).getByRole("cell"),
+    statistics.getByRole("row", { name: /^amount/ }).getByRole("cell"),
   ).toHaveText([/^amount/, "10.00", "n/a", "n/a"]);
 });
 

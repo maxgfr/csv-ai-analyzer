@@ -621,7 +621,11 @@ test("a chart in the chat opens fullscreen over the whole screen", async ({
 
 /** Sort the table by amount through Data Transform (a sort keeps AI results). */
 async function sortByAmount(page: Page) {
-  await page.getByRole("button", { name: "Sort", exact: true }).click();
+  // The section of Data Transform: a chart has a "Sort" button too
+  await page
+    .getByRole("button", { name: "Sort", exact: true })
+    .and(page.locator("[aria-expanded]"))
+    .click();
   await page
     .getByRole("combobox")
     .filter({ hasText: "No sort" })
