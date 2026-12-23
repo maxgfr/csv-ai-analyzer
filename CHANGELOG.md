@@ -1,3 +1,13 @@
+## [2.0.5](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.4...v2.0.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update parse5, es-toolkit, semver and hono in the lockfile ([6844c58](https://github.com/maxgfr/csv-ai-analyzer/commit/6844c58fb1b03707d6e320d5afba860314db2ce6))
+* keep the AI results when a filter is undone, and ask before they are lost ([418839b](https://github.com/maxgfr/csv-ai-analyzer/commit/418839bb70e3293d394b5e5e6d564fcc7c50988e))
+* open the exported CSV correctly in Excel and name the transform fields ([45f88bf](https://github.com/maxgfr/csv-ai-analyzer/commit/45f88bfd5232d566c86a6e8904dd464f199e93c0))
+* read amounts written with dots or apostrophes for thousands ([9a35303](https://github.com/maxgfr/csv-ai-analyzer/commit/9a353032e55475227a0bbb480a14e8a6c83c4bde))
+
 ## [2.0.4](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.3...v2.0.4) (2026-12-23)
 
 
