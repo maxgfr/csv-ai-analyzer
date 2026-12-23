@@ -23,6 +23,8 @@ export interface StoredSettings extends LlmSettings {
 const SETTINGS_KEY = "csv-ai-analyzer:settings";
 /** The encrypted API key of this tab, in sessionStorage. */
 const SESSION_KEY = `${SETTINGS_KEY}-key`;
+/** "0" when the chat must not send rows of the file, in localStorage. */
+const SEND_ROWS_KEY = "csv-ai-analyzer:chat-rows";
 /** IndexedDB database of the encryption key and a remembered API key. */
 const DB_NAME = "csv-ai-analyzer-secrets";
 
@@ -101,6 +103,29 @@ export const onSettingsClearedElsewhere = (callback: () => void) => {
   };
   window.addEventListener("storage", onStorage);
   return () => window.removeEventListener("storage", onStorage);
+};
+
+// The choice of this page, when the browser refuses to keep it
+let sendChatRows: boolean | null = null;
+
+/** Whether chat questions carry rows of the file (they do by default). */
+export const loadSendChatRows = (): boolean => {
+  if (sendChatRows !== null) return sendChatRows;
+  try {
+    return localStorage.getItem(SEND_ROWS_KEY) !== "0";
+  } catch {
+    return true;
+  }
+};
+
+export const saveSendChatRows = (send: boolean): void => {
+  sendChatRows = send;
+  try {
+    if (send) localStorage.removeItem(SEND_ROWS_KEY);
+    else localStorage.setItem(SEND_ROWS_KEY, "0");
+  } catch {
+    // Storage is blocked or full: the choice lasts until the page is closed
+  }
 };
 
 /** These settings as llm-connect's settings storage, under the same keys. */

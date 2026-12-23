@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { storageDump, useStaticCatalog } from "./storage-dump";
 // The catalog comes from public/models.json
 test.beforeEach(({ page }) => useStaticCatalog(page));
-async function configure(page: Page) {
+async function configure(page: Page, csv = "name,amount\nAlice,20\nBob,2") {
   await page.goto("/");
   await page.getByRole("button", { name: "API settings", exact: true }).click();
   await page.getByText("Use Custom Endpoint", { exact: true }).click();
@@ -17,7 +17,7 @@ async function configure(page: Page) {
   await page.getByLabel("Choose CSV or Excel file").setInputFiles({
     name: "ai.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("name,amount\nAlice,20\nBob,2"),
+    buffer: Buffer.from(csv),
   });
   await page.getByRole("button", { name: "Import data", exact: true }).click();
   await expect(
@@ -445,6 +445,51 @@ test("sorting the data keeps AI results; filtering clears them", async ({
   await page.getByPlaceholder("Value...").fill("Bob");
   await expect(page.getByText("Verified summary", { exact: true })).toHaveCount(
     0,
+  );
+});
+
+test("the chat says which rows it sends, and can leave them out", async ({
+  page,
+}) => {
+  const prompts: string[] = [];
+  await mockAI(page, { chat: "Noted." });
+  page.on("request", (request) => {
+    if (!request.url().includes("/mock-ai/v1/")) return;
+    const body = request.postDataJSON();
+    if (body.stream) prompts.push(JSON.stringify(body.messages));
+  });
+  const people = Array.from({ length: 60 }, (_, i) => `person-${i + 1},${i}`);
+  await configure(page, `name,amount\n${people.join("\n")}`);
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  const ask = async (question: string) => {
+    const sent = prompts.length;
+    await page
+      .getByPlaceholder("Ask a question about your data...")
+      .fill(question);
+    await page.getByRole("button", { name: "Send question" }).click();
+    await expect(page.getByText("Noted.", { exact: true })).toHaveCount(
+      sent + 1,
+    );
+    return prompts[sent]!;
+  };
+
+  const disclosure = page.getByText(/^Sent to your custom endpoint/);
+  await expect(disclosure).toContainText("all its rows (60)");
+  expect(await ask("Who is last?")).toContain("person-55,54");
+
+  await page.getByLabel(/^Send rows with my questions/).uncheck();
+  await expect(disclosure).not.toContainText("all its rows");
+  await expect(disclosure).toContainText("its first 5 rows");
+  expect(await ask("What is the average?")).not.toContain("person-55");
+});
+
+test("the privacy page says that rows of the file are sent", async ({
+  page,
+}) => {
+  await page.goto("/legal");
+  await expect(page.getByText(/only a summary is sent/)).toHaveCount(0);
+  await expect(page.getByText(/^Chat: the same summary/)).toContainText(
+    "the first rows of the file",
   );
 });
 

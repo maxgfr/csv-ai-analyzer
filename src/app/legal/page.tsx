@@ -74,8 +74,8 @@ export default function LegalPage() {
                   You upload a CSV file → it stays in your browser&apos;s memory
                 </li>
                 <li>
-                  When you request AI analysis → only a summary is sent to the
-                  AI provider
+                  When you use an AI feature → a summary and, for some features,
+                  rows of the file are sent to the AI provider (listed below)
                 </li>
                 <li>
                   Your API key stays in your browser (see below) → it is sent
@@ -104,16 +104,19 @@ export default function LegalPage() {
               </p>
               <ul className="list-inside list-disc space-y-1 text-gray-400">
                 <li>
-                  Summary, charts and suggested questions: column names and
-                  types, per-column statistics, a few example values and the
-                  first 5 rows
+                  Summary, charts and suggested questions (requested when you
+                  open the chat): column names and types, per-column statistics,
+                  totals per category and per period, a few example values and
+                  the first 5 rows
                 </li>
                 <li>
                   Anomaly detection: the same summary plus the first 50 rows
                 </li>
                 <li>
-                  Chat: the summary, your question and your recent questions and
-                  answers
+                  Chat: the same summary, your question, your recent questions
+                  and answers, and the first rows of the file, up to 20,000
+                  characters: a small file is sent whole. The chat shows how
+                  many rows before you ask, and lets you leave them out
                 </li>
                 <li>Your API key, in the request headers</li>
               </ul>
@@ -158,8 +161,8 @@ export default function LegalPage() {
                   <code className="rounded bg-white/10 px-1 text-xs">
                     localStorage
                   </code>
-                  : provider, model, response language, custom endpoint and
-                  theme
+                  : provider, model, response language, custom endpoint, theme,
+                  and whether the chat sends rows
                 </li>
                 <li>
                   The key is never sent to this site: it only travels, over
@@ -188,7 +191,7 @@ export default function LegalPage() {
 
           {/* Footer */}
           <p className="py-8 text-center text-sm text-gray-500">
-            Last updated: October 2026
+            Last updated: December 2026
           </p>
         </div>
       </div>

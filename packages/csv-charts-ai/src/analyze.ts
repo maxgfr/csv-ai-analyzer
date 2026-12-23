@@ -131,12 +131,9 @@ function buildSampleCSV(data: TabularData, maxRows = 50): string {
 /** Character budget of the rows sent with a chat question. */
 export const CHAT_ROWS_MAX_CHARS = 20_000;
 
-/**
- * The rows sent with a chat question, as CSV under a heading saying which
- * ones: all of them, or the first rows that fit `maxChars`. Empty without rows.
- */
-function rowsForChat(data: TabularData, maxChars: number): string {
-  if (data.rows.length === 0 || maxChars <= 0) return "";
+/** The header and the first rows that fit `maxChars`, as CSV lines. */
+function chatRowLines(data: TabularData, maxChars: number): string[] {
+  if (data.rows.length === 0 || maxChars <= 0) return [];
   const cell = (value: string) => escapeCSVField(clipCell(value));
   const lines = [data.headers.map(cell).join(",")];
   let size = lines[0]!.length;
@@ -146,6 +143,27 @@ function rowsForChat(data: TabularData, maxChars: number): string {
     lines.push(line);
     size += line.length + 1;
   }
+  return lines;
+}
+
+/**
+ * How many rows a chat question sends to the provider with the same
+ * `maxRowChars`, so an app can say so before the question is asked.
+ */
+export function countChatRows(
+  data: TabularData,
+  maxRowChars = CHAT_ROWS_MAX_CHARS,
+): number {
+  return Math.max(0, chatRowLines(data, maxRowChars).length - 1);
+}
+
+/**
+ * The rows sent with a chat question, as CSV under a heading saying which
+ * ones: all of them, or the first rows that fit `maxChars`. Empty without rows.
+ */
+function rowsForChat(data: TabularData, maxChars: number): string {
+  const lines = chatRowLines(data, maxChars);
+  if (lines.length === 0) return "";
   return `${sampleHeading(data, lines.length - 1)}\n${lines.join("\n")}\n\n`;
 }
 

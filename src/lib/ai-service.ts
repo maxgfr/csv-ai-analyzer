@@ -36,7 +36,7 @@ export type {
   AnomalyResult,
   SuggestedQuestion,
 } from "csv-charts-ai";
-export { getAIErrorMessage } from "csv-charts-ai";
+export { countChatRows, getAIErrorMessage } from "csv-charts-ai";
 
 export interface CustomAnalysisResult {
   response: string;

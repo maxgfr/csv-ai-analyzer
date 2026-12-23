@@ -87,6 +87,7 @@ export {
   analyzeData,
   suggestQuestions,
   buildHistoryContext,
+  countChatRows,
   MAX_HISTORY_TURNS,
   MAX_HISTORY_CHARS,
   CHAT_ROWS_MAX_CHARS,

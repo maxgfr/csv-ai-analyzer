@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useCallback,
+  useMemo,
   lazy,
   Suspense,
 } from "react";
@@ -39,13 +40,18 @@ import {
   streamCustomAnalysis,
   generateCustomChart,
   fetchSuggestedQuestions,
+  countChatRows,
   type DataSummaryResult,
   type AnomalyResult,
   type AIServiceConfig,
   type SuggestedQuestion,
   ANOMALY_SAMPLE_ROWS,
 } from "~/lib/ai-service";
-import type { StoredSettings } from "~/lib/storage";
+import {
+  loadSendChatRows,
+  saveSendChatRows,
+  type StoredSettings,
+} from "~/lib/storage";
 import {
   getChatStore,
   incompleteNote,
@@ -290,6 +296,10 @@ export function AIAnalysis({
     }
   }, [fileName, data, summaryResult, anomaliesResult, customHistory]);
 
+  // What a question sends to the provider, shown before it is asked
+  const [sendRows, setSendRows] = useState(loadSendChatRows);
+  const chatRowCount = useMemo(() => countChatRows(data), [data]);
+
   const ai = useAIConfig(apiSettings);
   // Starting a request replaces the previous one of the same action
   const getConfig = (action: string): AIServiceConfig | null =>
@@ -508,7 +518,7 @@ export function AIAnalysis({
           }
         },
         toModelHistory(customHistory),
-        data,
+        sendRows ? data : undefined,
       );
     } catch (err) {
       if (config.signal?.aborted) {
@@ -1157,6 +1167,7 @@ export function AIAnalysis({
                   }
                 }}
                 placeholder="Ask a question about your data..."
+                aria-describedby={ai.ready ? "chat-disclosure" : undefined}
                 className="input-field flex-1"
                 disabled={disabled || isLoadingCustom || !ai.ready}
               />
@@ -1179,6 +1190,38 @@ export function AIAnalysis({
                 )}
               </button>
             </div>
+
+            {ai.ready && (
+              <div className="space-y-2 text-xs text-gray-400">
+                <p id="chat-disclosure">
+                  Sent to{" "}
+                  {apiSettings?.customEndpoint
+                    ? "your custom endpoint"
+                    : (apiSettings?.providerName ?? "your AI provider")}{" "}
+                  with each question: a summary of the file (statistics, totals,
+                  example values and its first 5 rows)
+                  {sendRows &&
+                    (chatRowCount < data.rowCount
+                      ? `, the first ${chatRowCount} of its ${data.rowCount} rows`
+                      : `, all its rows (${data.rowCount})`)}
+                  , and your recent questions and answers.
+                </p>
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={sendRows}
+                    disabled={isLoadingCustom}
+                    onChange={(e) => {
+                      setSendRows(e.target.checked);
+                      saveSendChatRows(e.target.checked);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-violet-600"
+                  />
+                  Send rows with my questions. Totals, averages and counts do
+                  not need them; questions about one row or value do.
+                </label>
+              </div>
+            )}
 
             {customHistory.length === 0 && !isLoadingCustom && (
               <div className="py-4 text-center">

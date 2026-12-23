@@ -292,6 +292,10 @@ await streamAskAboutData({
 });
 ```
 
+A question also sends the first rows of the data, as many as fit `maxRowChars`
+(20,000 characters by default, `0` for none): `countChatRows(data, maxRowChars)`
+gives their number, to tell people before they ask.
+
 ### Suggest Questions
 
 ```ts
@@ -544,6 +548,7 @@ console.log(result.summary.keyInsights);
 | `getAIErrorMessage(error)` | Extract user-friendly error messages |
 | `AIRequestError` / `toAIError(error)` | Error class thrown by the AI functions, and the wrapper that builds it |
 | `isAbortError(error)` | True for cancellations (abort or timeout) |
+| `countChatRows(data, maxRowChars?)` | Number of rows a chat question sends to the provider |
 | `buildHistoryContext(history)` | Bounded chat history text used by `askAboutData` |
 | `processChartData(data, chart)` | Process and aggregate chart data |
 | `processChartDataMultiSeries(data, chart)` | Multi-series data processing |

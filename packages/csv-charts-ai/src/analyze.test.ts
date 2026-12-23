@@ -341,6 +341,37 @@ describe("analyze module", () => {
     });
   });
 
+  describe("countChatRows", () => {
+    it("matches the rows that a question sends", async () => {
+      const { generateText } = await import("ai");
+      const { askAboutData, countChatRows } = await import("./analyze");
+      const data: TabularData = {
+        ...sampleData,
+        rows: Array.from({ length: 60 }, (_, i) => [`row-${i + 1}`, "1", "x"]),
+        rowCount: 60,
+      };
+      for (const maxRowChars of [undefined, 300, 0]) {
+        vi.mocked(generateText).mockResolvedValueOnce({ text: "ok" } as never);
+        await askAboutData({
+          model: { apiKey: "sk-test", model: "gpt-4o" },
+          data,
+          dataSummary: "none",
+          question: "?",
+          maxRowChars,
+        });
+        const { prompt } = vi.mocked(generateText).mock.lastCall![0] as {
+          prompt: string;
+        };
+        expect(countChatRows(data, maxRowChars)).toBe(
+          prompt.match(/^row-\d+,/gm)?.length ?? 0,
+        );
+      }
+      expect(countChatRows(data)).toBe(60);
+      expect(countChatRows(data, 300)).toBeLessThan(60);
+      expect(countChatRows(data, 0)).toBe(0);
+    });
+  });
+
   describe("streamAskAboutData", () => {
     it("streams text chunks and calls onComplete", async () => {
       const { streamText } = await import("ai");
