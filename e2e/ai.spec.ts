@@ -725,6 +725,49 @@ test("undoing a filter brings the AI results, charts and chat back", async ({
   expect(calls.filter((call) => call !== "questions")).toHaveLength(paid);
 });
 
+test("undoing a filter brings back the chart suggestions and the selection", async ({
+  page,
+}) => {
+  await mockAI(page, {
+    charts: [amountByName, { ...amountByName, title: "Rows by name" }],
+  });
+  await configure(page);
+  await page.getByRole("button", { name: "Generate Charts" }).first().click();
+  const suggestion = (name: string) =>
+    page.getByRole("heading", { level: 4, name, exact: true });
+  const chart = (name: string) =>
+    page.getByRole("heading", { level: 3, name, exact: true });
+  await expect(chart("Amount by name")).toBeVisible();
+  await expect(chart("Rows by name")).toBeVisible();
+
+  const filterAndUndo = async () => {
+    await page.getByRole("button", { name: "Add filter" }).click();
+    await page.getByPlaceholder("Value...").fill("Bob");
+    await expect(suggestion("Amount by name")).toHaveCount(0);
+    await page.getByRole("button", { name: "Remove filter 1" }).click();
+    await expect(suggestion("Amount by name")).toBeVisible();
+    await expect(suggestion("Rows by name")).toBeVisible();
+  };
+
+  // One chart left out: a sort and an undone filter keep it out
+  await suggestion("Rows by name").click();
+  await expect(chart("Rows by name")).toHaveCount(0);
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await filterAndUndo();
+  await expect(chart("Amount by name")).toBeVisible();
+  await expect(chart("Rows by name")).toHaveCount(0);
+  await sortByAmount(page);
+  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(chart("Rows by name")).toHaveCount(0);
+
+  // None selected: the suggestions still come back
+  await suggestion("Amount by name").click();
+  await expect(chart("Amount by name")).toHaveCount(0);
+  await filterAndUndo();
+  await expect(chart("Amount by name")).toHaveCount(0);
+});
+
 test("cancelling a second analysis keeps the results of the first", async ({
   page,
 }) => {

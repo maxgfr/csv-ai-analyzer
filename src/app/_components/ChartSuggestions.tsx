@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import {
   Sparkles,
@@ -36,6 +36,8 @@ interface ChartSuggestionsProps {
     suggestions: ChartSuggestion[],
   ) => void;
   externalSuggestions?: ChartSuggestion[] | null;
+  /** Ids to select among `externalSuggestions`; every valid one when omitted. */
+  externalSelection?: string[];
   externalError?: string | null;
   /** Called to clear the parent's error when a new generation starts. */
   onErrorChange?: (error: string | null) => void;
@@ -86,6 +88,7 @@ export function ChartSuggestions({
   apiSettings,
   onChartsGenerated,
   externalSuggestions,
+  externalSelection,
   externalError,
   onErrorChange,
   repairedCharts,
@@ -137,10 +140,20 @@ export function ChartSuggestions({
     );
   }, [repairedCharts]);
 
-  // Sync with external suggestions
+  // Sync with external suggestions, once per list: a sort renews data.headers and
+  // must not select everything again or drop the charts added since
+  const syncedSuggestions = useRef<ChartSuggestion[] | null>(null);
   useEffect(() => {
-    if (externalSuggestions) {
+    if (
+      externalSuggestions &&
+      syncedSuggestions.current !== externalSuggestions
+    ) {
+      syncedSuggestions.current = externalSuggestions;
       setSuggestions(externalSuggestions);
+      if (externalSelection) {
+        setSelectedCharts(new Set(externalSelection));
+        return;
+      }
       // Auto-select ALL valid charts
       const validCharts = externalSuggestions.filter((chart) => {
         const hasValidX = data.headers.includes(chart.xAxis);
@@ -149,7 +162,7 @@ export function ChartSuggestions({
       });
       setSelectedCharts(new Set(validCharts.map((c) => c.id)));
     }
-  }, [externalSuggestions, data.headers]);
+  }, [externalSuggestions, externalSelection, data.headers]);
 
   // Compute effective error: use external error (from page.tsx "Run All") if available,
   // otherwise fall back to local error (from individual button clicks)

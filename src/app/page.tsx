@@ -104,6 +104,8 @@ export default function HomePage() {
     summary: DataSummaryResult | null;
     anomalies: AnomalyResult[] | null;
     charts: ChartSuggestion[] | null;
+    /** Ids of the charts that were selected, when `charts` comes back from an undo. */
+    selectedCharts?: string[];
   }>({
     summary: null,
     anomalies: null,
@@ -146,6 +148,7 @@ export default function HomePage() {
   const resetAnalysis = useCallback(() => {
     requests.cancelAll();
     setIsAnalyzingAll(false);
+    suggestionsRef.current = [];
     setGeneratedCharts([]);
     setRepairedCharts({});
     setAnalysisResults({ summary: null, anomalies: null, charts: null });
@@ -160,7 +163,7 @@ export default function HomePage() {
   const hasAnalysisResults = () =>
     !!analysisResults.summary ||
     !!analysisResults.anomalies ||
-    generatedCharts.length > 0 ||
+    suggestionsRef.current.length > 0 ||
     getChatStore().history.length > 0;
 
   // Results set aside by a filter or a hidden column, by the content they
@@ -179,7 +182,11 @@ export default function HomePage() {
     const hadResults = hasAnalysisResults();
     if (hadResults)
       kept.set(from, {
-        results: { ...analysisResults, charts: suggestionsRef.current },
+        results: {
+          ...analysisResults,
+          charts: suggestionsRef.current,
+          selectedCharts: generatedCharts.map((chart) => chart.id),
+        },
         history: getChatStore().history,
       });
     else kept.delete(from);
@@ -383,7 +390,11 @@ export default function HomePage() {
       .then((charts) => {
         if (signal.aborted) return null;
         setChartGenerationError(null);
-        setAnalysisResults((prev) => ({ ...prev, charts }));
+        setAnalysisResults((prev) => ({
+          ...prev,
+          charts,
+          selectedCharts: undefined,
+        }));
         if (charts && charts.length > 0) {
           const validCharts = charts.filter((chart) => {
             const hasValidX = analysisData.headers.includes(chart.xAxis);
@@ -746,6 +757,7 @@ export default function HomePage() {
                         apiSettings={apiSettings}
                         onChartsGenerated={handleCharts}
                         externalSuggestions={analysisResults.charts}
+                        externalSelection={analysisResults.selectedCharts}
                         externalError={chartGenerationError}
                         onErrorChange={setChartGenerationError}
                         repairedCharts={repairedCharts}
