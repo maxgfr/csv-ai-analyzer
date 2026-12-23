@@ -2,5 +2,5 @@ packages:
   - 'packages/*'
 
 overrides:
-  katex: ^0.18.2
+  katex: ^0.19.1
   unzipper: ^0.12.5

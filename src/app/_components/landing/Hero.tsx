@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Sparkles, Database, ChevronDown, Github } from "lucide-react";
+import { Sparkles, Database, ChevronDown } from "lucide-react";
 import { FileUpload } from "../FileUpload";
+import { GithubIcon } from "../GithubIcon";
 import { APIKeyButton } from "../APIKeySettings";
 import { CSVSettingsButton } from "../CSVSettings";
 import { ThemeToggle } from "../ThemeToggle";
@@ -102,7 +103,7 @@ export function Hero({
               }}
               title="View source code on GitHub"
             >
-              <Github className="h-4 w-4" />
+              <GithubIcon className="h-4 w-4" />
               <span className="hidden sm:inline">Source Code</span>
             </a>
             <CSVSettingsButton
