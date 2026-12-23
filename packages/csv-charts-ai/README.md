@@ -165,10 +165,10 @@ console.log(data.headers, data.rowCount);
 Use `convertXLSXRows` with any XLSX reader — it takes raw row arrays and has zero dependencies:
 
 ```ts
-import readXlsxFile from "read-excel-file/node";
+import { readSheet } from "read-excel-file/node";
 import { convertXLSXRows } from "csv-charts-ai";
 
-const rows = await readXlsxFile("data.xlsx");
+const rows = await readSheet("data.xlsx");
 const data = convertXLSXRows(rows);
 ```
 

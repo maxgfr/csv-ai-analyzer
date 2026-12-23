@@ -81,7 +81,7 @@
   "dependencies": {
     "ai": "^7.1.15",
     "llm-connect": "^3.0.7",
-    "read-excel-file": "^7.0.3",
+    "read-excel-file": "^9.3.30",
     "zod": "^4.1.13"
   },
   "devDependencies": {

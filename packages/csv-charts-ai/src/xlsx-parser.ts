@@ -24,20 +24,20 @@ export interface ParseXLSXOptions {
  * @example
  * ```ts
  * // Node.js
- * import readXlsxFile from "read-excel-file/node";
+ * import { readSheet } from "read-excel-file/node";
  * import { convertXLSXRows } from "csv-charts-ai";
  *
- * const rows = await readXlsxFile("data.xlsx");
+ * const rows = await readSheet("data.xlsx");
  * const data = convertXLSXRows(rows);
  * ```
  *
  * @example
  * ```ts
  * // Browser
- * import readXlsxFile from "read-excel-file/browser";
+ * import { readSheet } from "read-excel-file/browser";
  * import { convertXLSXRows } from "csv-charts-ai";
  *
- * const rows = await readXlsxFile(file);
+ * const rows = await readSheet(file);
  * const data = convertXLSXRows(rows);
  * ```
  */
@@ -121,20 +121,16 @@ export async function parseXLSX(
   file: File,
   options: ParseXLSXOptions = {},
 ): Promise<TabularData> {
-  const mod = await loadReader();
-  const result = await mod.default(file, { sheet: options.sheet ?? 1 });
-  const rawRows = result as (string | number | boolean | Date | null)[][];
+  const { readSheet } = await import("read-excel-file/browser");
+  const rawRows = await readSheet(file, options.sheet ?? 1);
   return convertXLSXRows(rawRows, options);
 }
 
-/** List workbook sheets without selecting one. Browser and worker compatible. */
+/**
+ * List workbook sheets without selecting one. Browser and worker compatible.
+ * The reader has no call for the names alone, so every sheet is read.
+ */
 export async function listXLSXSheets(file: File): Promise<string[]> {
-  const { readSheetNames } = await loadReader();
-  return readSheetNames(file);
-}
-
-async function loadReader() {
-  return typeof DOMParser === "undefined"
-    ? import("read-excel-file/web-worker")
-    : import("read-excel-file/browser");
+  const { default: readWorkbook } = await import("read-excel-file/browser");
+  return (await readWorkbook(file)).map(({ sheet }) => sheet);
 }
