@@ -381,6 +381,34 @@ describe("analyze module", () => {
       expect(receivedChunks).toEqual(["Hello", " World", "!"]);
       expect(completedText).toBe("Hello World!");
     });
+
+    it.each([
+      ["stop", false],
+      ["length", true],
+      ["content-filter", true],
+    ])("says whether an answer ending with %s is cut", async (reason, cut) => {
+      const { streamText } = await import("ai");
+      vi.mocked(streamText).mockReturnValueOnce({
+        textStream: (async function* () {
+          yield "The total is";
+        })(),
+        finishReason: Promise.resolve(reason),
+      } as never);
+
+      const onComplete = vi.fn();
+      const { streamAskAboutData } = await import("./analyze");
+      await streamAskAboutData({
+        model: { apiKey: "sk-test", model: "gpt-4o" },
+        data: sampleData,
+        question: "What is the total?",
+        onChunk: () => undefined,
+        onComplete,
+      });
+
+      expect(onComplete).toHaveBeenCalledExactlyOnceWith("The total is", {
+        truncated: cut,
+      });
+    });
   });
 
   describe("suggestQuestions", () => {

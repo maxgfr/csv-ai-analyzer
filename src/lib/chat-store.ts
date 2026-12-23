@@ -11,6 +11,8 @@ type ChatMessage = {
   chart?: ChartSuggestion;
   /** Stopped by the user: `response` holds what was streamed so far. */
   cancelled?: boolean;
+  /** The model stopped before the end of its answer (length limit, filter). */
+  truncated?: boolean;
 };
 
 type AnalysisTab = "summary" | "anomalies" | "custom";
@@ -168,6 +170,16 @@ export function useChatIsLoading(): boolean {
     () => store.isLoading,
     () => false,
   );
+}
+
+/** What an exported report says after an answer that is not complete. */
+export function incompleteNote(
+  message: Pick<ChatMessage, "cancelled" | "truncated">,
+): string | null {
+  if (message.cancelled) return "(Cancelled before the answer finished)";
+  if (message.truncated)
+    return "(Incomplete: the model stopped before the end of this answer)";
+  return null;
 }
 
 /** Chat turns to send back to the model: failed and cancelled answers are flagged. */

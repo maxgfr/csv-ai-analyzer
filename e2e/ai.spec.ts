@@ -350,6 +350,8 @@ async function mockAI(
     chart?: unknown;
     repair?: unknown;
     chat?: string;
+    /** Why the chat answer ends (default "stop"). */
+    chatFinish?: string;
   } = {},
 ) {
   const calls: string[] = [];
@@ -372,7 +374,13 @@ async function mockAI(
       };
       const done = {
         ...chunk,
-        choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+        choices: [
+          {
+            index: 0,
+            delta: {},
+            finish_reason: answers.chatFinish ?? "stop",
+          },
+        ],
       };
       await route.fulfill({
         contentType: "text/event-stream",
@@ -452,6 +460,24 @@ test("dollar amounts in answers are shown as text", async ({ page }) => {
     page.getByText("Prices go from $1,200 to $5,000.", { exact: true }),
   ).toBeVisible();
   await expect(page.locator(".katex")).toHaveCount(0);
+});
+
+test("an answer cut by the length limit is not called complete", async ({
+  page,
+}) => {
+  await mockAI(page, { chat: "The three largest are", chatFinish: "length" });
+  await configure(page);
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await page
+    .getByPlaceholder("Ask a question about your data...")
+    .fill("Which are the largest?");
+  await page.getByRole("button", { name: "Send question" }).click();
+  await expect(
+    page.getByText("The three largest are", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/^Incomplete — the model stopped/)).toBeVisible();
+  await expect(page.getByText("Answer Incomplete")).toBeVisible();
+  await expect(page.getByText("Query Complete")).toHaveCount(0);
 });
 
 test("a regenerated chart stays fixed after reselecting it", async ({

@@ -382,12 +382,18 @@ export async function askAboutData(
   }
 }
 
+export interface AnswerInfo {
+  /** The model stopped before the end: length limit reached, or content filter. */
+  truncated: boolean;
+}
+
 export interface StreamAskAboutDataOptions extends Omit<
   AskAboutDataOptions,
   "signal"
 > {
   onChunk: (chunk: string) => void;
-  onComplete: (fullText: string) => void;
+  /** Called once, at the end. `info.truncated` says that the answer is incomplete. */
+  onComplete: (fullText: string, info: AnswerInfo) => void;
   /** AbortSignal to cancel the stream */
   signal?: AbortSignal;
 }
@@ -458,7 +464,9 @@ export async function streamAskAboutData(
       );
     }
 
-    onComplete(fullText);
+    onComplete(fullText, {
+      truncated: finishReason === "length" || finishReason === "content-filter",
+    });
   } catch (error) {
     throw toAIError(error);
   }

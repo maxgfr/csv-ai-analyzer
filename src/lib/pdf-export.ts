@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { incompleteNote } from "./chat-store";
 import type { CSVData } from "./csv-parser";
 import {
   defaultDarkTheme,
@@ -13,6 +14,7 @@ interface ChatMessage {
   prompt: string;
   response: string;
   cancelled?: boolean;
+  truncated?: boolean;
 }
 
 export interface ChartImage {
@@ -634,15 +636,10 @@ export async function exportToPDF(
       y += 2;
 
       // Response
-      const response = stripMarkdown(item.response);
-      y = addWrappedText(
-        doc,
-        item.cancelled
-          ? `${response}${response ? "\n" : ""}(Cancelled before the answer finished)`
-          : response,
-        y,
-        9,
-      );
+      const text = [stripMarkdown(item.response), incompleteNote(item)]
+        .filter(Boolean)
+        .join("\n");
+      y = addWrappedText(doc, text, y, 9);
       y += 5;
     }
   }

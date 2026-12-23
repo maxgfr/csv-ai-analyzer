@@ -98,6 +98,7 @@ export type {
   SuggestedQuestion,
   SummarizeDataOptions,
   DetectAnomaliesOptions,
+  AnswerInfo,
   AskAboutDataOptions,
   StreamAskAboutDataOptions,
   AnalyzeOptions,

@@ -46,7 +46,12 @@ import {
   ANOMALY_SAMPLE_ROWS,
 } from "~/lib/ai-service";
 import type { StoredSettings } from "~/lib/storage";
-import { getChatStore, useChatStore, toModelHistory } from "~/lib/chat-store";
+import {
+  getChatStore,
+  incompleteNote,
+  toModelHistory,
+  useChatStore,
+} from "~/lib/chat-store";
 // Recharts is only downloaded when a chat answer has a chart
 const ChartDisplay = lazy(() =>
   import("./ChartDisplay").then((m) => ({ default: m.ChartDisplay })),
@@ -253,6 +258,8 @@ export function AIAnalysis({
       customHistory.forEach((item) => {
         sections.push(`### Q: ${item.prompt}\n`);
         sections.push(item.response + "\n");
+        const note = incompleteNote(item);
+        if (note) sections.push(`_${note}_\n`);
       });
     }
 
@@ -458,17 +465,27 @@ export function AIAnalysis({
           appendStreaming(chunk);
         },
         // onComplete - called when streaming is done
-        (fullText) => {
+        (fullText, { truncated }) => {
           // Add message immediately
-          addMessage({ prompt: currentPrompt, response: fullText });
+          addMessage({
+            prompt: currentPrompt,
+            response: fullText,
+            ...(truncated && { truncated }),
+          });
           // Capture the index of the message we just added (it's the last one right now)
           const messageIndex = customHistory.length; // history before addMessage had this length, so new msg is at this index
           setStreaming("");
           setLoadingCustom(false);
-          toast.success("Query Complete", {
-            description: "AI has finished analyzing your request",
-            id: "custom-query-toast",
-          });
+          if (truncated)
+            toast.warning("Answer Incomplete", {
+              description: "The model stopped before the end of its answer",
+              id: "custom-query-toast",
+            });
+          else
+            toast.success("Query Complete", {
+              description: "AI has finished analyzing your request",
+              id: "custom-query-toast",
+            });
 
           // Try to generate a chart if the query seems chart-related (async, non-blocking)
           const chartKeywords =
@@ -1034,6 +1051,13 @@ export function AIAnalysis({
                             <p className="mt-1 text-xs text-gray-500 italic">
                               Cancelled — this answer was stopped before it
                               finished.
+                            </p>
+                          )}
+                          {item.truncated && (
+                            <p className="mt-1 text-xs text-amber-400">
+                              Incomplete — the model stopped before the end of
+                              this answer. Ask it to continue, or ask a narrower
+                              question.
                             </p>
                           )}
                           {item.chart && (

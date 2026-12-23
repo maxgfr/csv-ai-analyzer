@@ -21,6 +21,7 @@ import type {
   DataSummaryResult,
   AnomalyResult,
   SuggestedQuestion,
+  AnswerInfo,
 } from "csv-charts-ai";
 import { languageName, loadModel } from "llm-connect";
 import { withRetry } from "./retry";
@@ -228,7 +229,7 @@ export const streamCustomAnalysis = async (
   customPrompt: string,
   dataSummary: string,
   onChunk: (chunk: string) => void,
-  onComplete: (fullText: string) => void,
+  onComplete: (fullText: string, info: AnswerInfo) => void,
   conversationHistory: Array<{ prompt: string; response: string }> = [],
   /** The rows the question is about: sent within a budget, so the model reads values instead of guessing them. */
   data?: TabularData,
@@ -252,8 +253,8 @@ export const streamCustomAnalysis = async (
     onChunk: (chunk) => {
       if (!config.signal?.aborted) onChunk(chunk);
     },
-    onComplete: (text) => {
-      if (!config.signal?.aborted) onComplete(text);
+    onComplete: (text, info) => {
+      if (!config.signal?.aborted) onComplete(text, info);
     },
   });
   config.signal?.throwIfAborted();

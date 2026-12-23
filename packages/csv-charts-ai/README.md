@@ -286,7 +286,9 @@ await streamAskAboutData({
   data,
   question: "What trends do you see?",
   onChunk: (chunk) => process.stdout.write(chunk),
-  onComplete: (full) => console.log("\nDone:", full.length, "chars"),
+  onComplete: (full, { truncated }) =>
+    // truncated: the model reached its length limit, or a content filter stopped it
+    console.log(truncated ? "\nIncomplete:" : "\nDone:", full.length, "chars"),
 });
 ```
 
