@@ -1,8 +1,10 @@
 const NUMERIC_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 
-/** Parse complete finite numbers, including grouped thousands and decimal commas.
- * A comma followed by exactly three digits is a thousands separator; ambiguous
- * locales should be normalized by the caller. Blank and invalid values are missing.
+/**
+ * Parse complete finite numbers, including grouped thousands (1,234.5, 1.234,5,
+ * 1 234,5 and 1'234.5) and decimal commas. A comma followed by exactly three
+ * digits is a thousands separator; ambiguous locales should be normalized by
+ * the caller. Blank and invalid values are missing.
  */
 export function parseNumericValue(value: string): number | null {
   let text = value.trim();
@@ -12,9 +14,14 @@ export function parseNumericValue(value: string): number | null {
   }
   text = text.replace(/\s/g, "");
   if (!text) return null;
+  if (/^[+-]?\d{1,3}(['\u2019]\d{3})+([.,]\d+)?$/.test(text))
+    text = text.replace(/['\u2019]/g, "");
   // Thousands groups never start with 0 ("0,123" is a decimal comma)
   if (/^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(text))
     text = text.replace(/,/g, "");
+  // Dots can only group here: a decimal comma follows, or there are several
+  else if (/^[+-]?[1-9]\d{0,2}((\.\d{3})+,\d+|(\.\d{3}){2,})$/.test(text))
+    text = text.replace(/\./g, "").replace(",", ".");
   else if (/^[+-]?\d+,\d+$/.test(text)) text = text.replace(",", ".");
   if (!NUMERIC_PATTERN.test(text)) return null;
   const result = Number(text);

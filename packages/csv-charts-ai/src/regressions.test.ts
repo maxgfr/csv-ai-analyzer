@@ -41,6 +41,18 @@ describe("data integrity regressions", () => {
       )[0]?.value,
     ).toBe(99);
   });
+  it("sums amounts written with dots for thousands", () => {
+    expect(
+      processChartData(
+        data([
+          ["a", "950,00"],
+          ["a", "1.250,50"],
+          ["a", "12.000,00"],
+        ]),
+        { ...chart, aggregation: "sum" },
+      )[0]?.value,
+    ).toBe(14200.5);
+  });
   it("continues past invalid values to fill the chart", () => {
     expect(
       processChartData(
