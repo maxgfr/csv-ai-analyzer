@@ -1,5 +1,6 @@
 import {
   detectDateOrder,
+  EXACT_DIGITS,
   parseDateValue,
   parseNumericValue,
   roundSignificant,
@@ -49,18 +50,23 @@ function accumulate(stats: Stats, value: number | null) {
   if (value > stats.max) stats.max = value;
 }
 
+/** An aggregated value, without floating-point noise. */
 function aggregate(stats: Stats, aggregation: ChartConfig["aggregation"]) {
   switch (aggregation) {
     case "avg":
-      return stats.count > 0 ? stats.sum / stats.count : 0;
+      return stats.count > 0 ? roundSignificant(stats.sum / stats.count) : 0;
     case "count":
       return stats.count;
     case "min":
-      return stats.min === Infinity ? 0 : stats.min;
+      return stats.min === Infinity
+        ? 0
+        : roundSignificant(stats.min, EXACT_DIGITS);
     case "max":
-      return stats.max === -Infinity ? 0 : stats.max;
+      return stats.max === -Infinity
+        ? 0
+        : roundSignificant(stats.max, EXACT_DIGITS);
     default:
-      return stats.sum;
+      return roundSignificant(stats.sum, EXACT_DIGITS);
   }
 }
 
@@ -163,9 +169,7 @@ export const processChartDataMultiSeries = (
       seriesKeys.forEach((groupKey, index) => {
         const stats = groupMap.get(groupNames[index]!);
         // A group with no data at this x is a gap, not a zero
-        const value = stats
-          ? roundSignificant(aggregate(stats, chart.aggregation))
-          : null;
+        const value = stats ? aggregate(stats, chart.aggregation) : null;
         if (value !== null) total += value;
         Object.defineProperty(point, groupKey, {
           value,
@@ -206,7 +210,7 @@ export const processChartDataMultiSeries = (
     groups.forEach((stats, key) => {
       points.push({
         [xCol]: key,
-        [yCol]: roundSignificant(aggregate(stats, chart.aggregation)),
+        [yCol]: aggregate(stats, chart.aggregation),
       });
     });
   } else if (yIdx >= 0) {
@@ -241,7 +245,10 @@ export const processChartDataMultiSeries = (
     const shown = selected.reduce((sum, p) => sum + valueOf(p), 0);
     selected = [
       ...selected,
-      { [xCol]: OTHER_LABEL, [yCol]: roundSignificant(total - shown) },
+      {
+        [xCol]: OTHER_LABEL,
+        [yCol]: roundSignificant(total - shown, EXACT_DIGITS),
+      },
     ];
   }
 

@@ -1,5 +1,6 @@
 import {
   detectDateOrder,
+  EXACT_DIGITS,
   parseDateValue,
   parseNumericValue,
   roundSignificant,
@@ -330,7 +331,7 @@ export function generateDataSummary(data: TabularData): string {
       if (count > 0) {
         const avg = sum / count;
         summary.push(
-          `- ${col.name} (number): min=${roundSignificant(min)}, max=${roundSignificant(max)}, avg=${roundSignificant(avg)}, sum=${roundSignificant(sum)}, ${count} values`,
+          `- ${col.name} (number): min=${roundSignificant(min, EXACT_DIGITS)}, max=${roundSignificant(max, EXACT_DIGITS)}, avg=${roundSignificant(avg)}, sum=${roundSignificant(sum, EXACT_DIGITS)}, ${count} values`,
         );
       } else {
         summary.push(`- ${col.name} (number): no valid values`);
@@ -420,7 +421,7 @@ function formatTotals(
   return `- ${title}: ${shown
     .map(
       ([key, t]) =>
-        `${clipCell(key, 60)}=${roundSignificant(t.sum)} (${t.count} rows)`,
+        `${clipCell(key, 60)}=${roundSignificant(t.sum, EXACT_DIGITS)} (${t.count} rows)`,
     )
     .join("; ")}${rest > 0 ? `; … ${rest} more groups` : ""}`;
 }

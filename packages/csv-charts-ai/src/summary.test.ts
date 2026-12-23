@@ -29,6 +29,25 @@ describe("group totals in the data summary", () => {
     expect(summary).toContain("sum=730");
   });
 
+  it("keeps the cents of large totals", () => {
+    const summary = generateDataSummary({
+      headers: ["region", "revenue"],
+      rows: [
+        ["North", "123.456,78"],
+        ["North", "0"],
+        ["South", "1"],
+      ],
+      columns: [
+        { name: "region", type: "string", index: 0 },
+        { name: "revenue", type: "number", index: 1 },
+      ],
+      rowCount: 3,
+    });
+    expect(summary).toContain("max=123456.78");
+    expect(summary).toContain("sum=123457.78");
+    expect(summary).toContain("North=123456.78 (2 rows)");
+  });
+
   it("gives totals per month and the date range", () => {
     const summary = generateDataSummary(sales);
     expect(summary).toContain(

@@ -53,6 +53,23 @@ describe("data integrity regressions", () => {
       )[0]?.value,
     ).toBe(14200.5);
   });
+  it("keeps the cents of large amounts", () => {
+    const amounts = data([
+      ["a", "123.456,78"],
+      ["a", "0"],
+    ]);
+    const value = (aggregation: ChartConfig["aggregation"]) =>
+      processChartData(amounts, { ...chart, aggregation })[0]?.value;
+    expect(value("sum")).toBe(123456.78);
+    expect(value("max")).toBe(123456.78);
+    expect(value("avg")).toBe(61728.39);
+    expect(
+      processChartData(
+        data(Array.from({ length: 10_000 }, () => ["a", "0.1"])),
+        { ...chart, aggregation: "sum" },
+      )[0]?.value,
+    ).toBe(1000);
+  });
   it("continues past invalid values to fill the chart", () => {
     expect(
       processChartData(
