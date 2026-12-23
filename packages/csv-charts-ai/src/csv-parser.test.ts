@@ -188,6 +188,26 @@ describe("parseCSV", () => {
       expect(data.rows[0]).toEqual(["1", "2"]);
       expect(data.rows[1]).toEqual(["5", "6"]);
     });
+
+    it("reports the cells left out of long rows", () => {
+      const data = parseCSV("id,name\n1,Alice,100\n2,Bob,\n3,Eve");
+      expect(data.warnings).toHaveLength(1);
+      expect(data.warnings?.[0]).toMatch(/^1 row has more cells/);
+      expect(parseCSV("id,name\n2,Bob,\n3,Eve").warnings).toBeUndefined();
+    });
+
+    it("keeps the extra cells on request", () => {
+      const data = parseCSV("id,name\n1,Alice,100\n2,Bob", {
+        preserveExtraColumns: true,
+      });
+      expect(data.headers).toEqual(["id", "name", "Column 3"]);
+      expect(data.rows).toEqual([
+        ["1", "Alice", "100"],
+        ["2", "Bob", ""],
+      ]);
+      expect(data.columns).toHaveLength(3);
+      expect(data.warnings).toBeUndefined();
+    });
   });
 
   describe("type inference", () => {

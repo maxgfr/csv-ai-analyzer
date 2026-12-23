@@ -135,6 +135,7 @@ const data = parseCSV(csvString, {
   delimiter: ";",
   hasHeader: true,
   skipEmpty: true,
+  preserveExtraColumns: true, // keep cells beyond the header width
 });
 
 console.log(data.headers);   // ["name", "age", "city"]
@@ -619,8 +620,10 @@ Excel dates are emitted as ISO strings. Duplicate/empty headers receive distinct
 names, including case-insensitive collisions.
 
 Existing parser signatures remain valid. `parseCSV` retains its existing behavior
-of padding/truncating rows to the header width; the web application's import
-preserves extra cells and reports normalization separately. `parseXLSX` likewise
+of padding/truncating rows to the header width, and lists what it left out in
+`warnings`; `preserveExtraColumns: true` keeps the extra cells under generated
+names. The web application's import preserves extra cells and reports
+normalization separately. `parseXLSX` likewise
 retains its original width unless `preserveExtraColumns` is enabled.
 
 Key-based `computeDiff` now matches duplicate-key occurrences in file order and

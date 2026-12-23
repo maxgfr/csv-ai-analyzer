@@ -8,6 +8,13 @@ export interface ParseCSVOptions {
   hasHeader?: boolean;
   /** Skip empty lines (default: true). */
   skipEmpty?: boolean;
+  /** Keep cells beyond the header width using generated column names. */
+  preserveExtraColumns?: boolean;
+}
+
+export interface ParsedCSV extends TabularData {
+  /** What was left out of the result. Absent when every cell was kept. */
+  warnings?: string[];
 }
 
 /**
@@ -41,6 +48,14 @@ export interface ParseCSVOptions {
  * const data = parseCSV(raw, { hasHeader: false });
  * ```
  *
+ * @example
+ * ```ts
+ * // Rows wider than the header: their extra cells are dropped, and reported
+ * parseCSV("id,name\n1,Alice,100").warnings;
+ * // Keep them under generated names: ["id", "name", "Column 3"]
+ * parseCSV("id,name\n1,Alice,100", { preserveExtraColumns: true }).headers;
+ * ```
+ *
  * For very complex CSV files (multi-line quoted fields with nested newlines,
  * exotic encodings), consider using PapaParse and passing the result as
  * TabularData directly to the AI functions.
@@ -48,7 +63,7 @@ export interface ParseCSVOptions {
 export function parseCSV(
   csv: string,
   options: ParseCSVOptions = {},
-): TabularData {
+): ParsedCSV {
   const { hasHeader = true, skipEmpty = true } = options;
 
   // Normalize line endings and strip BOM
@@ -68,8 +83,13 @@ export function parseCSV(
     return { headers: [], rows: [], columns: [], rowCount: 0 };
   }
 
-  // Normalize row lengths to match the first row
-  const expectedCols = allRows[0]!.length;
+  // Normalize row lengths to match the first row, or the widest one
+  const expectedCols = options.preserveExtraColumns
+    ? allRows.reduce((max, row) => Math.max(max, row.length), 0)
+    : allRows[0]!.length;
+  const truncated = allRows.filter((row) =>
+    row.slice(expectedCols).some((cell) => cell.trim() !== ""),
+  ).length;
   const normalizedRows = allRows.map((row) => {
     if (row.length < expectedCols) {
       return [...row, ...Array<string>(expectedCols - row.length).fill("")];
@@ -93,6 +113,11 @@ export function parseCSV(
     rows: dataRows,
     columns,
     rowCount: dataRows.length,
+    ...(truncated > 0 && {
+      warnings: [
+        `${truncated} row${truncated === 1 ? " has" : "s have"} more cells than the first row: the extra cells were left out. Set preserveExtraColumns to keep them.`,
+      ],
+    }),
   };
 }
 

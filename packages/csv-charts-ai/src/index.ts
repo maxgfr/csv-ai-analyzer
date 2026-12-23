@@ -14,7 +14,7 @@ export type { ProviderConfig, ProviderFactory } from "./providers";
 
 // CSV parsing
 export { parseCSV, detectCSVDelimiter } from "./csv-parser";
-export type { ParseCSVOptions } from "./csv-parser";
+export type { ParseCSVOptions, ParsedCSV } from "./csv-parser";
 
 // XLSX parsing
 export { parseXLSX, convertXLSXRows, listXLSXSheets } from "./xlsx-parser";
