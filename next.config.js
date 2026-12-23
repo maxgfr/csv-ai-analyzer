@@ -17,8 +17,8 @@ const config = {
   output:
     process.env.NEXT_OUTPUT_MODE === "standalone" ? "standalone" : "export",
 
-  // Base path for GitHub Pages (repository name)
-  // Set via NEXT_PUBLIC_BASE_PATH env var in GitHub Actions
+  // GitHub Pages serves the site from the root of its own domain.
+  // Set NEXT_PUBLIC_BASE_PATH to serve it under a sub-path instead
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
 
   // Disable image optimization for static export

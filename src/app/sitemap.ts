@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://maxgfr.github.io/csv-ai-analyzer";
+  const baseUrl = "https://csv-ai-analyzer.maxgfr.fr";
 
   return [
     {

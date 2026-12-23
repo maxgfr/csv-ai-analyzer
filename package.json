@@ -7,7 +7,7 @@
     "prebuild": "pnpm --filter csv-charts-ai build && node scripts/write-version.js && pnpm fetch-models",
     "build": "next build",
     "build:export": "NEXT_OUTPUT_MODE=export pnpm build",
-    "build:github-pages": "NEXT_PUBLIC_BASE_PATH=/$(basename $(git rev-parse --show-toplevel)) NEXT_OUTPUT_MODE=export pnpm build",
+    "build:github-pages": "pnpm build:export",
     "check": "eslint src --ext .ts,.tsx && tsc --noEmit",
     "dev": "next dev --turbo",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",

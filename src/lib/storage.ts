@@ -15,9 +15,9 @@ export interface StoredSettings extends LlmSettings {
   rememberKey?: boolean;
 }
 
-// maxgfr.github.io is one origin for every project page of the account, so
-// they share localStorage, sessionStorage and IndexedDB: every name carries
-// the app's name.
+// The old address, maxgfr.github.io, is one origin for every project page of
+// the account: they share localStorage, sessionStorage and IndexedDB, so every
+// name carries the app's name. move.html copies them here under the same names.
 
 /** Non-secret preferences, in localStorage. */
 const SETTINGS_KEY = "csv-ai-analyzer:settings";

@@ -7,7 +7,7 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "~/lib/theme";
 import { VersionGuard } from "./_components/VersionGuard";
 
-const siteUrl = "https://maxgfr.github.io/csv-ai-analyzer";
+const siteUrl = "https://csv-ai-analyzer.maxgfr.fr";
 
 export const metadata: Metadata = {
   title: {
@@ -73,7 +73,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "CSV AI Analyzer",
-  url: "https://maxgfr.github.io/csv-ai-analyzer",
+  url: siteUrl,
   description:
     "Free online tool to analyze CSV files with AI. Generate intelligent charts, detect anomalies, and get insights. 100% private when using a custom endpoint",
   applicationCategory: "BusinessApplication",

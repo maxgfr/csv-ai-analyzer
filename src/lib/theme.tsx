@@ -22,8 +22,8 @@ interface ThemeContextValue {
 }
 
 /**
- * localStorage key, named after the app: maxgfr.github.io is one origin for
- * all the account's project pages. The anti-flash script in layout.tsx reads
+ * localStorage key, named after the app: the old address, maxgfr.github.io, is
+ * one origin for all the account's project pages. The anti-flash script in layout.tsx reads
  * the same key, then the legacy one.
  */
 export const THEME_STORAGE_KEY = "csv-ai-analyzer:theme";

@@ -1,8 +1,8 @@
 # Robots.txt for CSV AI Analyzer
-# https://maxgfr.github.io/csv-ai-analyzer
+# https://csv-ai-analyzer.maxgfr.fr/
 
 User-agent: *
 Allow: /
 
 # Sitemap location
-Sitemap: https://maxgfr.github.io/csv-ai-analyzer/sitemap.xml
+Sitemap: https://csv-ai-analyzer.maxgfr.fr/sitemap.xml

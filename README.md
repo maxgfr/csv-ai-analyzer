@@ -1,13 +1,13 @@
 # 📊 CSV AI Analyzer
 
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://maxgfr.github.io/csv-ai-analyzer)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://csv-ai-analyzer.maxgfr.fr/)
 [![Next.js](https://img.shields.io/badge/Next.js-black.svg)](https://nextjs.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-38bdf8.svg)](https://tailwindcss.com/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](https://www.docker.com/)
 [![npm](https://img.shields.io/npm/v/csv-charts-ai.svg)](https://www.npmjs.com/package/csv-charts-ai)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> 🚀 **[Try it live →](https://maxgfr.github.io/csv-ai-analyzer)**
+> 🚀 **[Try it live →](https://csv-ai-analyzer.maxgfr.fr/)**
 
 App preview:
 
@@ -104,7 +104,7 @@ docker compose up -d
 
 The application will be accessible at [http://localhost:3000](http://localhost:3000)
 
-Or use the **[live version](https://maxgfr.github.io/csv-ai-analyzer)** directly!
+Or use the **[live version](https://csv-ai-analyzer.maxgfr.fr/)** directly!
 
 ## 🎮 Usage
 

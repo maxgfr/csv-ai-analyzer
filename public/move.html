@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Bring your data here</title>
+<style>
+:root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+body { max-width: 36rem; margin: 0 auto; padding: 2rem 1rem; }
+button { font: inherit; min-height: 2.75rem; padding: .5rem 1rem; cursor: pointer; }
+label { display: block; margin: 1rem 0; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Bring your data here</h1>
+<p>This site moved from <span id="old"></span> to its own address, <span id="new"></span>. A browser keeps the data of each address apart, so what you had there does not show up here by itself.</p>
+<p>This page copies it, inside this browser: nothing is uploaded, and the old copy stays where it is. Close the other tabs of this site first.</p>
+<label id="replace" hidden><input type="checkbox" id="agree"> This address already has data. Replace it with the data of the old address.</label>
+<p><button id="go" type="button">Copy my data</button></p>
+<p id="status" role="status"></p>
+<p><a href="./">Back to the site</a></p>
+</main>
+<noscript>This page needs JavaScript.</noscript>
+<script>
+"use strict";
+// The same file on every site of maxgfr.fr. Its other half is https://maxgfr.github.io/move/, which
+// asks before it sends, and sends an app's data to that app's own address only.
+const OLD = "https://maxgfr.github.io";
+const app = location.hostname.split(".")[0];
+const $ = (id) => document.getElementById(id);
+const say = (text) => { $("status").textContent = text; };
+$("old").textContent = `maxgfr.github.io/${app}`;
+$("new").textContent = location.host;
+
+const settled = (request) => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+  request.onblocked = () => reject(new Error("another tab of this site is open: close it, then try again."));
+});
+const finished = (tx) => new Promise((resolve, reject) => {
+  tx.oncomplete = () => resolve();
+  tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("the browser refused to write."));
+});
+
+/** Whether this address holds something already: a record, a setting or a file. */
+async function hasData() {
+  if (localStorage.length > 0) return true;
+  for (const { name } of await indexedDB.databases()) {
+    const db = await settled(indexedDB.open(name));
+    try {
+      for (const store of db.objectStoreNames) {
+        if (await settled(db.transaction(store).objectStore(store).count())) return true;
+      }
+    } finally { db.close(); }
+  }
+  const root = await navigator.storage?.getDirectory?.().catch(() => null);
+  if (root) for await (const _ of root.keys()) return true;
+  return false;
+}
+
+let db = null;
+/** What each message of the old address does here. The sender waits for the answer to each. */
+const steps = {
+  async database({ name, version, stores }) {
+    db?.close();
+    await settled(indexedDB.deleteDatabase(name));
+    const open = indexedDB.open(name, version);
+    open.onupgradeneeded = () => {
+      for (const s of stores) {
+        const store = open.result.createObjectStore(s.name, { keyPath: s.keyPath, autoIncrement: s.autoIncrement });
+        for (const i of s.indexes) store.createIndex(i.name, i.keyPath, { unique: i.unique, multiEntry: i.multiEntry });
+      }
+    };
+    db = await settled(open);
+  },
+  async records({ store, keys, values }) {
+    const tx = db.transaction(store, "readwrite");
+    const target = tx.objectStore(store);
+    values.forEach((value, i) => (target.keyPath === null ? target.put(value, keys[i]) : target.put(value)));
+    await finished(tx);
+  },
+  async counted({ store, count }) {
+    const here = await settled(db.transaction(store).objectStore(store).count());
+    if (here !== count) throw new Error(`"${store}" has ${here} records here and ${count} there.`);
+  },
+  async file({ path, file }) {
+    let dir = await navigator.storage.getDirectory();
+    const name = path.at(-1);
+    for (const part of path.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
+    const handle = await dir.getFileHandle(name, { create: true });
+    const out = await handle.createWritable();
+    await out.write(file);
+    await out.close();
+  },
+  async settings({ entries }) {
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  },
+  async end({ databases, records, files, settings, skipped }) {
+    db?.close();
+    db = null;
+    const total = databases + files + settings;
+    say(total === 0
+      ? "Nothing was found at the old address in this browser."
+      : `Done: ${records} records, ${files} files and ${settings} settings are here now. The old copy was not touched.${skipped ? " A folder of this device linked to the app cannot follow: link it again here." : ""}`);
+  },
+};
+
+let popup = null;
+let hello;
+addEventListener("message", async (event) => {
+  if (event.origin !== OLD || event.source !== popup) return;
+  const { step, id, data } = event.data ?? {};
+  if (!Object.hasOwn(steps, step)) return;
+  clearInterval(hello);
+  try {
+    await steps[step](data);
+    popup.postMessage({ app, answer: id }, OLD);
+    if (step === "end") $("go").disabled = false;
+    else say("Copying… keep both windows open.");
+  } catch (error) {
+    popup.postMessage({ app, answer: id, error: String(error?.message ?? error) }, OLD);
+    say(`Not finished: ${error?.message ?? error} The old copy was not touched. You can try again.`);
+    $("replace").hidden = false;
+    $("go").disabled = false;
+  }
+});
+
+// A record this browser cannot carry from one address to another.
+addEventListener("messageerror", (event) => {
+  if (event.origin !== OLD || event.source !== popup) return;
+  say("Not finished: a record could not be read here. The old copy was not touched.");
+  $("replace").hidden = false;
+  $("go").disabled = false;
+});
+
+$("go").addEventListener("click", () => {
+  if (!$("replace").hidden && !$("agree").checked) {
+    say("Tick the box first: the data of this address would be replaced.");
+    return;
+  }
+  popup = open(`${OLD}/move/#${app}`, "move", "popup,width=480,height=560");
+  if (!popup) {
+    say("The browser blocked the window of the old address. Allow it, then try again.");
+    return;
+  }
+  $("go").disabled = true;
+  say("Confirm in the window that opened.");
+  clearInterval(hello);
+  hello = setInterval(() => {
+    if (popup.closed) {
+      clearInterval(hello);
+      $("go").disabled = false;
+      say("The window was closed before the copy started. Nothing changed.");
+    } else popup.postMessage({ app, hello: true }, OLD);
+  }, 400);
+});
+
+hasData().then((yes) => { $("replace").hidden = !yes; }, () => { $("replace").hidden = false; });
+</script>
+</body>
+</html>
