@@ -6,6 +6,7 @@ import {
   apiSettingsStorage,
   clearApiSettings,
   loadApiSettings,
+  onSettingsClearedElsewhere,
   resetSettingsCacheForTests,
   saveApiSettings,
   wereSettingsKept,
@@ -209,6 +210,33 @@ describe("a save the browser refuses", () => {
     });
     expect(await saveApiSettings({ ...base, model: "gpt-5" })).toBe(false);
     expect(wereSettingsKept()).toBe(false);
+  });
+});
+
+describe("settings cleared in another tab", () => {
+  const change = (key: string, newValue: string | null) =>
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+
+  it("drops this tab's copy of the key and tells the page", async () => {
+    await saveApiSettings(base);
+    const cleared = vi.fn();
+    const stop = onSettingsClearedElsewhere(cleared);
+
+    // Another project of the same origin, then a save in another tab
+    change("another-project:settings", null);
+    change("csv-ai-analyzer:settings", "{}");
+    expect(cleared).not.toHaveBeenCalled();
+    expect(await loadApiSettings()).toMatchObject({ apiKey: "sk-test" });
+
+    localStorage.removeItem("csv-ai-analyzer:settings");
+    change("csv-ai-analyzer:settings", null);
+    expect(cleared).toHaveBeenCalledOnce();
+    expect(sessionStorage.length).toBe(0);
+    expect(await loadApiSettings()).toBeNull();
+
+    stop();
+    change("csv-ai-analyzer:settings", null);
+    expect(cleared).toHaveBeenCalledOnce();
   });
 });
 

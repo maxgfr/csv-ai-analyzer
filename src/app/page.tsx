@@ -58,7 +58,11 @@ import {
   generateChartSuggestions,
   repairChartSuggestion,
 } from "~/lib/ai-service";
-import { loadApiSettings, type StoredSettings } from "~/lib/storage";
+import {
+  loadApiSettings,
+  onSettingsClearedElsewhere,
+  type StoredSettings,
+} from "~/lib/storage";
 import {
   chatWithPendingAnswer,
   clearChatStore,
@@ -135,6 +139,19 @@ export default function HomePage() {
       cancelled = true;
     };
   }, []);
+
+  // "Clear" in another tab: this one must not go on calling the provider
+  useEffect(
+    () =>
+      onSettingsClearedElsewhere(() => {
+        setApiSettings(null);
+        toast.info("API settings cleared", {
+          description:
+            "They were cleared in another tab, so this one stopped using them too.",
+        });
+      }),
+    [],
+  );
 
   // Data used for analysis — transformed data if available, otherwise raw
   const effectiveData = workingData ?? csvData;

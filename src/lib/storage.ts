@@ -21,6 +21,8 @@ export interface StoredSettings extends LlmSettings {
 
 /** Non-secret preferences, in localStorage. */
 const SETTINGS_KEY = "csv-ai-analyzer:settings";
+/** The encrypted API key of this tab, in sessionStorage. */
+const SESSION_KEY = `${SETTINGS_KEY}-key`;
 /** IndexedDB database of the encryption key and a remembered API key. */
 const DB_NAME = "csv-ai-analyzer-secrets";
 
@@ -28,7 +30,11 @@ const DB_NAME = "csv-ai-analyzer-secrets";
 // encrypts it with XChaCha20-Poly1305 through pqbox, under a random 256-bit
 // key kept in IndexedDB
 const createStorage = () =>
-  secureStorage({ prefsKey: SETTINGS_KEY, dbName: DB_NAME });
+  secureStorage({
+    prefsKey: SETTINGS_KEY,
+    dbName: DB_NAME,
+    sessionKey: SESSION_KEY,
+  });
 let storage = createStorage();
 /** Whether the last save was kept by the browser. */
 let lastSaveKept = true;
@@ -76,6 +82,25 @@ export const loadApiSettings = async (): Promise<StoredSettings | null> => {
 export const clearApiSettings = async (): Promise<void> => {
   if (typeof window === "undefined") return;
   await storage.clear();
+};
+
+/**
+ * Calls back when another tab clears the settings. This tab's copy of the key
+ * (in memory and in sessionStorage) is dropped first: "Clear" means everywhere.
+ */
+export const onSettingsClearedElsewhere = (callback: () => void) => {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== SETTINGS_KEY || event.newValue !== null) return;
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      // Storage is blocked: nothing was kept there
+    }
+    storage = createStorage();
+    callback();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
 };
 
 /** These settings as llm-connect's settings storage, under the same keys. */

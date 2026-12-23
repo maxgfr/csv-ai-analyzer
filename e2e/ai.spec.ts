@@ -684,6 +684,29 @@ const amountByName = {
   reasoning: "",
 };
 
+test("clearing the settings in one tab stops the other tabs", async ({
+  page,
+  context,
+}) => {
+  await mockAI(page);
+  await configure(page);
+  const other = await context.newPage();
+  await useStaticCatalog(other);
+  await other.goto("/");
+  await other
+    .getByRole("button", { name: "API settings", exact: true })
+    .click();
+  await other.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(other.getByText("Settings cleared")).toBeVisible();
+
+  await expect(
+    page.getByRole("button", { name: "Run Complete Analysis" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText(/They were cleared in another tab/),
+  ).toBeVisible();
+});
+
 test("undoing a filter brings the AI results, charts and chat back", async ({
   page,
 }) => {
