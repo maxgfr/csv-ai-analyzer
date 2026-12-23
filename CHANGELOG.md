@@ -1,3 +1,10 @@
+## [2.0.4](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.3...v2.0.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump papaparse from 5.5.3 to 5.7.1 ([#47](https://github.com/maxgfr/csv-ai-analyzer/issues/47)) ([01308df](https://github.com/maxgfr/csv-ai-analyzer/commit/01308df1ba8887940d04735ad6f65e12d5e4da10))
+
 ## [2.0.3](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.2...v2.0.3) (2026-12-14)
 
 
