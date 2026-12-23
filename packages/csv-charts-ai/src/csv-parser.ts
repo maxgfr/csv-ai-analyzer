@@ -106,11 +106,13 @@ export function detectCSVDelimiter(csv: string): string {
     // A quote opens a quoted field only at the start of a field
     if (csv[i] === '"' && (quoted || isFieldStart(csv, i))) quoted = !quoted;
     if (csv[i] === "\n" && !quoted) {
-      firstLines.push(csv.slice(start, i));
+      // A blank line says nothing about the delimiter
+      const line = csv.slice(start, i);
+      if (line.trim()) firstLines.push(line);
       start = i + 1;
     }
   }
-  if (firstLines.length < 5 && start < csv.length)
+  if (firstLines.length < 5 && csv.slice(start).trim())
     firstLines.push(csv.slice(start));
   const candidates: Record<string, number[]> = {
     ",": [],

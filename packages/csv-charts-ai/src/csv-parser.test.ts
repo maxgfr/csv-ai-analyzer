@@ -63,6 +63,14 @@ describe("parseCSV", () => {
       expect(data.rows[0]).toEqual(["Alice", "30", "Paris"]);
     });
 
+    it("ignores blank lines before and between the first rows", () => {
+      const leading = parseCSV("\n\nname;amount\nBob;123");
+      expect(leading.headers).toEqual(["name", "amount"]);
+      expect(leading.rows).toEqual([["Bob", "123"]]);
+      const between = parseCSV("name;note\n\nBob;a,b,c,d,e,f\n\nEve;ok");
+      expect(between.headers).toEqual(["name", "note"]);
+    });
+
     it("uses explicit delimiter when provided", () => {
       const data = parseCSV("name;age;city\nAlice;30;Paris", {
         delimiter: ";",
