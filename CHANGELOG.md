@@ -1,3 +1,9 @@
+## [2.2.2](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.1...v2.2.2) (2026-12-23)
+
+### Bug Fixes
+
+* **deps:** update read-excel-file to 9 ([c182f59](https://github.com/maxgfr/csv-ai-analyzer/commit/c182f596c1347d39a1743ed1771ad47463702661))
+
 ## [2.2.1](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.0...v2.2.1) (2026-12-23)
 
 
