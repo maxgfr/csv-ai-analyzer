@@ -8,6 +8,7 @@ import type { CSVData } from "./csv-parser";
 export interface ColumnStat {
   column: string;
   type: "numeric" | "categorical";
+  /** `avg`, `min` and `max` are missing when the file has no number in this column. */
   primary: {
     count?: number;
     avg?: number;
@@ -68,12 +69,13 @@ export function compareDataSets(
       };
     }
 
+    // Undefined without a single number: an average of 0 would be made up
     const avg = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : undefined;
     const min = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => Math.min(a, b), Infinity) : 0;
+      arr.length ? arr.reduce((a, b) => Math.min(a, b), Infinity) : undefined;
     const max = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => Math.max(a, b), -Infinity) : 0;
+      arr.length ? arr.reduce((a, b) => Math.max(a, b), -Infinity) : undefined;
 
     return {
       column: header,

@@ -178,6 +178,22 @@ test("comparison preserves duplicate keys and extra occurrences", async ({
   await expect(page.getByText(/Repeated keys: 2 in A, 1 in B/)).toBeVisible();
 });
 
+test("comparison shows no average for a column without numbers", async ({
+  page,
+}) => {
+  await importCSV(page, "amount\n10");
+  await page.getByLabel("Choose CSV or Excel file").setInputFiles({
+    name: "compare.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("amount\nN/A"),
+  });
+  await page.getByRole("button", { name: "Import data", exact: true }).click();
+  await page.getByRole("button", { name: /^Column statistics/ }).click();
+  await expect(
+    page.getByRole("row", { name: /^amount/ }).getByRole("cell"),
+  ).toHaveText([/^amount/, "10.00", "n/a", "n/a"]);
+});
+
 test("sample data works and settings persist across reloads", async ({
   page,
 }) => {

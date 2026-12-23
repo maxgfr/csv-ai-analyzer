@@ -52,6 +52,18 @@ describe("data operations", () => {
       tableRows(data, "", { column: "value", direction: "asc" })[0]?.[0],
     ).toBe("BOB");
   });
+  it("gives no average for a column without a single number", () => {
+    const [stat] = compareDataSets(
+      parseCSV("amount\n10"),
+      parseCSV("amount\nN/A"),
+      { matchMode: "index" },
+    ).stats;
+    expect(stat?.primary).toEqual({ count: 1, avg: 10, min: 10, max: 10 });
+    expect(stat?.compare.count).toBe(0);
+    expect(stat?.compare.avg).toBeUndefined();
+    expect(stat?.compare.min).toBeUndefined();
+    expect(stat?.compare.max).toBeUndefined();
+  });
   it("computes large comparison statistics without spreading arrays on the stack", () => {
     const rows = Array.from({ length: 150000 }, (_, i) => [String(i)]);
     const data = {

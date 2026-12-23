@@ -692,10 +692,16 @@ export function CSVCompare({
                               );
                             }
 
-                            const pAvg = stat.primary.avg ?? 0;
-                            const cAvg = stat.compare.avg ?? 0;
-                            const delta = cAvg - pAvg;
-                            const pct = pAvg !== 0 ? (delta / pAvg) * 100 : 0;
+                            const pAvg = stat.primary.avg;
+                            const cAvg = stat.compare.avg;
+                            const delta =
+                              pAvg === undefined || cAvg === undefined
+                                ? undefined
+                                : cAvg - pAvg;
+                            const pct =
+                              delta !== undefined && pAvg
+                                ? (delta / pAvg) * 100
+                                : undefined;
 
                             return (
                               <tr
@@ -711,16 +717,26 @@ export function CSVCompare({
                                   </span>
                                 </td>
                                 <td className="px-4 py-2.5 text-right font-mono text-gray-300">
-                                  {fmt(pAvg)}
+                                  {pAvg === undefined ? "n/a" : fmt(pAvg)}
                                 </td>
                                 <td className="px-4 py-2.5 text-right font-mono text-gray-300">
-                                  {fmt(cAvg)}
+                                  {cAvg === undefined ? "n/a" : fmt(cAvg)}
                                 </td>
                                 <td className="px-4 py-2.5 text-right">
-                                  <DeltaBadge
-                                    value={delta}
-                                    label={`${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}
-                                  />
+                                  {delta === undefined ? (
+                                    <span className="text-xs text-gray-500">
+                                      n/a
+                                    </span>
+                                  ) : (
+                                    <DeltaBadge
+                                      value={delta}
+                                      label={
+                                        pct === undefined
+                                          ? undefined
+                                          : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`
+                                      }
+                                    />
+                                  )}
                                 </td>
                               </tr>
                             );
