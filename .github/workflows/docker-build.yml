@@ -18,6 +18,7 @@ permissions:
 jobs:
   docker-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     # Pushes the image to GHCR, except on pull requests (build only)
     permissions:

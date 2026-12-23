@@ -1,5 +1,9 @@
+# The build gives plain JavaScript: it runs on the builder's own platform, not
+# under emulation. The only native module Next.js can load is sharp, to resize
+# images, and "images.unoptimized" turns that off.
+
 # ---- Base ----
-FROM node:26-alpine AS base
+FROM --platform=$BUILDPLATFORM node:26-alpine AS base
 # Node >= 25 no longer bundles corepack: install the pinned pnpm (keep in sync with "packageManager") with npm.
 RUN npm install -g pnpm@10.24.0 && npm cache clean --force
 WORKDIR /app
@@ -30,7 +34,7 @@ ENV NEXT_OUTPUT_MODE=standalone
 RUN pnpm build
 
 # ---- Runner ----
-FROM base AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
