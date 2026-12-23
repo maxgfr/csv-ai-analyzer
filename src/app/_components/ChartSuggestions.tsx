@@ -30,7 +30,11 @@ import type { StoredSettings } from "~/lib/storage";
 interface ChartSuggestionsProps {
   data: CSVData;
   apiSettings: StoredSettings | null;
-  onChartsGenerated: (charts: ChartSuggestion[]) => void;
+  /** The displayed charts, and every suggestion they were picked from. */
+  onChartsGenerated: (
+    charts: ChartSuggestion[],
+    suggestions: ChartSuggestion[],
+  ) => void;
   externalSuggestions?: ChartSuggestion[] | null;
   externalError?: string | null;
   /** Called to clear the parent's error when a new generation starts. */
@@ -154,7 +158,7 @@ export function ChartSuggestions({
   // Auto-apply charts whenever selection or suggestions change
   useEffect(() => {
     const selected = suggestions.filter((s) => selectedCharts.has(s.id));
-    onChartsGenerated(selected);
+    onChartsGenerated(selected, suggestions);
   }, [selectedCharts, suggestions, onChartsGenerated]);
 
   const ai = useAIConfig(apiSettings);

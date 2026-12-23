@@ -11,7 +11,8 @@ interface CSVSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   settings: CSVSettings;
-  onSettingsChange: (settings: CSVSettings) => void;
+  /** May return false to refuse the change: the dialog then stays open. */
+  onSettingsChange: (settings: CSVSettings) => boolean | void;
 }
 
 const DELIMITERS = [
@@ -62,7 +63,7 @@ export function CSVSettingsModal({
   if (!isOpen || !mounted) return null;
 
   const handleSave = () => {
-    onSettingsChange(localSettings);
+    if (onSettingsChange(localSettings) === false) return;
     toast.success("CSV Settings Saved", {
       description: "Parser settings have been updated",
     });
@@ -262,7 +263,8 @@ export function CSVSettingsModal({
 
 interface CSVSettingsButtonProps {
   settings: CSVSettings;
-  onSettingsChange: (settings: CSVSettings) => void;
+  /** May return false to refuse the change: the dialog then stays open. */
+  onSettingsChange: (settings: CSVSettings) => boolean | void;
 }
 
 export function CSVSettingsButton({

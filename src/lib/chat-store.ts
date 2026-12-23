@@ -136,6 +136,11 @@ export function updateChatMessageByIndex(
   updateStore({ history: updated });
 }
 
+/** Put back answers that were set aside with the data they describe. */
+export function restoreChatHistory(history: ChatMessage[]) {
+  updateStore({ history });
+}
+
 export function clearChatStore() {
   store = { ...initialState, version: store.version + 1 };
   notifySubscribers();

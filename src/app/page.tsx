@@ -62,6 +62,7 @@ import { loadApiSettings, type StoredSettings } from "~/lib/storage";
 import {
   clearChatStore,
   getChatStore,
+  restoreChatHistory,
   useChatIsLoading,
 } from "~/lib/chat-store";
 import { Sparkles, Loader2, ArrowLeft, FileDown } from "lucide-react";
@@ -86,6 +87,15 @@ export default function HomePage() {
     useState<CSVSettings>(DEFAULT_CSV_SETTINGS);
   const [apiSettings, setApiSettings] = useState<StoredSettings | null>(null);
   const [generatedCharts, setGeneratedCharts] = useState<ChartSuggestion[]>([]);
+  // Every suggestion, the deselected ones included
+  const suggestionsRef = useRef<ChartSuggestion[]>([]);
+  const handleCharts = useCallback(
+    (selected: ChartSuggestion[], all: ChartSuggestion[]) => {
+      suggestionsRef.current = all;
+      setGeneratedCharts(selected);
+    },
+    [],
+  );
   const [workingData, setWorkingData] = useState<CSVData | null>(null);
 
   // Parallel Analysis State
@@ -147,6 +157,58 @@ export default function HomePage() {
     toast.dismiss("analysis-toast");
   }, [requests]);
 
+  const hasAnalysisResults = () =>
+    !!analysisResults.summary ||
+    !!analysisResults.anomalies ||
+    generatedCharts.length > 0 ||
+    getChatStore().history.length > 0;
+
+  // Results set aside by a filter or a hidden column, by the content they
+  // describe: undoing the change brings them back instead of paying for them again.
+  const setAsideRef = useRef(
+    new Map<
+      string,
+      {
+        results: typeof analysisResults;
+        history: ReturnType<typeof getChatStore>["history"];
+      }
+    >(),
+  );
+  const swapResults = (from: string, to: string) => {
+    const kept = setAsideRef.current;
+    const hadResults = hasAnalysisResults();
+    if (hadResults)
+      kept.set(from, {
+        results: { ...analysisResults, charts: suggestionsRef.current },
+        history: getChatStore().history,
+      });
+    else kept.delete(from);
+    resetAnalysis();
+    const previous = kept.get(to);
+    if (previous) {
+      setAnalysisResults(previous.results);
+      restoreChatHistory(previous.history);
+    } else if (hadResults)
+      toast.info("AI results set aside", {
+        description:
+          "They describe the data before this change. Undo it to get them back.",
+      });
+  };
+
+  // Results live in memory only: ask before a reload or a closed tab drops them
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (
+        isAnalyzingAll ||
+        hasAnalysisResults() ||
+        setAsideRef.current.size > 0
+      )
+        event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  });
+
   // Filters and hidden columns change what the AI saw; a sort alone does not
   const [transformKey, setTransformKey] = useState("");
   const handleTransformed = useCallback(
@@ -158,12 +220,14 @@ export default function HomePage() {
   );
   const appliedTransformKey = useRef(transformKey);
   useEffect(() => {
-    if (appliedTransformKey.current === transformKey) return;
+    const previousKey = appliedTransformKey.current;
+    if (previousKey === transformKey) return;
     appliedTransformKey.current = transformKey;
-    resetAnalysis();
-  }, [transformKey, resetAnalysis]);
+    swapResults(previousKey, transformKey);
+  });
 
   const handleClearFile = () => {
+    setAsideRef.current.clear();
     resetAnalysis();
     setSource(undefined);
     setShowImport(false);
@@ -176,8 +240,14 @@ export default function HomePage() {
   };
 
   /** New parser settings re-read the current file, so they take effect at once. */
-  const handleCsvSettingsChange = async (settings: CSVSettings) => {
+  const handleCsvSettingsChange = (settings: CSVSettings): boolean => {
+    if (source && !confirmLosingResults("Read the file again?")) return false;
     setCsvSettings(settings);
+    void rereadFile(settings);
+    return true;
+  };
+
+  const rereadFile = async (settings: CSVSettings) => {
     if (!source || !currentFileName) return;
     const next = { ...source, settings };
     try {
@@ -192,21 +262,19 @@ export default function HomePage() {
     }
   };
 
-  const hasAnalysisResults = () =>
-    !!analysisResults.summary ||
-    !!analysisResults.anomalies ||
-    generatedCharts.length > 0 ||
-    getChatStore().history.length > 0;
+  const confirmLosingResults = (question: string) =>
+    (!hasAnalysisResults() && setAsideRef.current.size === 0) ||
+    window.confirm(
+      `${question} Your AI analysis, charts and chat will be lost.`,
+    );
 
   const handleBack = () => {
-    if (
-      hasAnalysisResults() &&
-      !window.confirm(
-        "Load a different file? Your AI analysis, charts and chat will be lost.",
-      )
-    )
-      return;
-    handleClearFile();
+    if (confirmLosingResults("Load a different file?")) handleClearFile();
+  };
+
+  const handleReimport: typeof handleDataLoaded = (...loaded) => {
+    if (confirmLosingResults("Read the file again?"))
+      handleDataLoaded(...loaded);
   };
 
   const handleDataLoaded = (
@@ -214,6 +282,7 @@ export default function HomePage() {
     fileName: string,
     imported?: ImportSource,
   ) => {
+    setAsideRef.current.clear();
     resetAnalysis();
     setSource(imported);
     setShowImport(false);
@@ -546,7 +615,7 @@ export default function HomePage() {
                     <FileUpload
                       initialFile={source.file}
                       csvSettings={csvSettings}
-                      onDataLoaded={handleDataLoaded}
+                      onDataLoaded={handleReimport}
                       onClear={() => setShowImport(false)}
                     />
                   )}
@@ -675,7 +744,7 @@ export default function HomePage() {
                         key={`charts-${dataVersion}`}
                         data={effectiveData ?? csvData}
                         apiSettings={apiSettings}
-                        onChartsGenerated={setGeneratedCharts}
+                        onChartsGenerated={handleCharts}
                         externalSuggestions={analysisResults.charts}
                         externalError={chartGenerationError}
                         onErrorChange={setChartGenerationError}

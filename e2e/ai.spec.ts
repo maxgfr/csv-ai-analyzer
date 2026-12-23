@@ -246,7 +246,18 @@ test("streamed chat completes and is cleared on data change", async ({
   await page
     .getByRole("button", { name: "Reimport with different settings" })
     .click();
-  await page.getByRole("button", { name: "Import data", exact: true }).click();
+  // The chat would be lost: refused at first, then accepted
+  const importData = page.getByRole("button", {
+    name: "Import data",
+    exact: true,
+  });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await importData.click();
+  await expect(
+    page.getByText("Hello from the dataset.", { exact: true }),
+  ).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await importData.click();
   await expect(
     page.getByText("Hello from the dataset.", { exact: true }),
   ).toHaveCount(0);
@@ -635,4 +646,74 @@ test("a remembered key is stored encrypted and still sent after a reload", async
     page.getByText("Answered with the decrypted key", { exact: true }),
   ).toBeVisible();
   expect(auth).toContain("Bearer sk-e2e-secret");
+});
+
+test("undoing a filter brings the AI results, charts and chat back", async ({
+  page,
+}) => {
+  const calls = await mockAI(page, {
+    chat: "Two people are listed.",
+    charts: [
+      {
+        type: "bar",
+        title: "Amount by name",
+        description: "",
+        xColumn: "name",
+        yColumn: "amount",
+        aggregation: "sum",
+        reasoning: "",
+      },
+    ],
+  });
+  await configure(page);
+  await page.getByRole("button", { name: "Run Complete Analysis" }).click();
+  const summary = page.getByText("Verified summary", { exact: true });
+  const chart = page.getByRole("heading", {
+    level: 3,
+    name: "Amount by name",
+    exact: true,
+  });
+  await expect(summary).toBeVisible();
+  await expect(chart).toBeVisible();
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await page
+    .getByPlaceholder("Ask a question about your data...")
+    .fill("Who is listed?");
+  await page.getByRole("button", { name: "Send question" }).click();
+  const answer = page.getByText("Two people are listed.", { exact: true });
+  await expect(answer).toBeVisible();
+
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByPlaceholder("Value...").fill("Bob");
+  await expect(chart).toHaveCount(0);
+  await expect(page.getByText("AI results set aside")).toBeVisible();
+  const paid = calls.filter((call) => call !== "questions").length;
+
+  await page.getByRole("button", { name: "Remove filter 1" }).click();
+  await expect(chart).toBeVisible();
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await expect(answer).toBeVisible();
+  await page.getByRole("tab", { name: "Summary", exact: true }).click();
+  await expect(summary).toBeVisible();
+  expect(calls.filter((call) => call !== "questions")).toHaveLength(paid);
+});
+
+test("a reload asks before the AI results are lost", async ({ page }) => {
+  await mockAI(page);
+  await configure(page);
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.type());
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: "Run Complete Analysis" }).click();
+  await expect(
+    page.getByText("Verified summary", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  expect(dialogs).toEqual(["beforeunload"]);
+  // Nothing to lose any more: no question
+  await page.reload();
+  expect(dialogs).toHaveLength(1);
 });
