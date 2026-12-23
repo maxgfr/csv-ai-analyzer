@@ -45,6 +45,9 @@ test("import, quality, search, transforms, reimport and fullscreen", async ({
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("transformed-data.csv");
+  // Without the byte order mark Excel shows "é" as "Ã©"
+  const exported = readFileSync((await (await download).path())!, "utf8");
+  expect(exported).toMatch(/^\ufeff"name"/);
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await page
     .getByRole("button", { name: "Reimport with different settings" })
@@ -421,4 +424,30 @@ test("a remote plain-http endpoint is refused, a local one is saved", async ({
     .getByRole("button", { name: "Save Configuration", exact: true })
     .click();
   await expect(page.getByText("Settings Saved")).toBeVisible();
+});
+
+test("transform fields are named and large enough for a phone", async ({
+  page,
+}, testInfo) => {
+  await importCSV(page);
+  for (const name of ["Columns", "Sort", "Filters"]) {
+    const section = page.getByRole("button", { name, exact: true });
+    await expect(section).toHaveAttribute("aria-expanded", "false");
+    await section.click();
+    await expect(section).toHaveAttribute("aria-expanded", "true");
+  }
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByLabel("Filter 1 column").selectOption("amount");
+  await page.getByLabel("Filter 1 condition").selectOption("gt");
+  await page.getByLabel("Filter 1 value").fill("10");
+  await page.getByLabel("Sort by").selectOption("amount");
+  await expect(page.getByLabel("Sort direction")).toBeVisible();
+  await expect(page.getByLabel("Rows per page")).toBeVisible();
+  if (testInfo.project.name !== "mobile") return;
+  const sizes = await page
+    .locator("input:visible, select:visible")
+    .evaluateAll((fields) =>
+      fields.map((field) => parseFloat(getComputedStyle(field).fontSize)),
+    );
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
 });

@@ -540,3 +540,23 @@ html.light .hljs-type { color: #005cc5 !important; }
 html.light .hljs-title,
 html.light .hljs-class .hljs-title,
 html.light .hljs-function .hljs-title { color: #6f42c1 !important; }
+
+/* iOS zooms the page into any field smaller than 16px */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

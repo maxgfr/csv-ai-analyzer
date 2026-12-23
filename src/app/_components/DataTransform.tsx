@@ -20,7 +20,7 @@ import {
   type SortConfig,
 } from "~/lib/data-operations";
 import type { CSVData } from "~/lib/csv-parser";
-import { downloadBlob, toCSV } from "~/lib/download";
+import { downloadCSV, toCSV } from "~/lib/download";
 
 interface DataTransformProps {
   data: CSVData;
@@ -155,8 +155,10 @@ export function DataTransform({
 
   const handleExport = useCallback(() => {
     if (!transformedData) return;
-    const csv = toCSV(transformedData.headers, transformedData.rows);
-    downloadBlob(new Blob([csv], { type: "text/csv" }), "transformed-data.csv");
+    downloadCSV(
+      toCSV(transformedData.headers, transformedData.rows),
+      "transformed-data.csv",
+    );
   }, [transformedData]);
 
   const activeFiltersCount = filters.filter(isActiveFilter).length;
@@ -245,6 +247,7 @@ export function DataTransform({
         <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
           <button
             onClick={() => toggleSection("columns")}
+            aria-expanded={openSections.has("columns")}
             className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5"
           >
             <Columns3 className="h-4 w-4 text-gray-400" />
@@ -270,6 +273,7 @@ export function DataTransform({
                   <button
                     key={header}
                     onClick={() => toggleColumn(header)}
+                    aria-pressed={!excludedColumns.has(header)}
                     className={`rounded-lg px-2.5 py-1 text-xs transition-colors ${
                       excludedColumns.has(header)
                         ? "border border-red-500/20 bg-red-500/10 text-red-400 line-through"
@@ -288,6 +292,7 @@ export function DataTransform({
         <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
           <button
             onClick={() => toggleSection("sort")}
+            aria-expanded={openSections.has("sort")}
             className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5"
           >
             <ArrowDownUp className="h-4 w-4 text-gray-400" />
@@ -309,6 +314,7 @@ export function DataTransform({
             <div className="border-t border-white/5 px-4 py-3">
               <div className="flex gap-2">
                 <select
+                  aria-label="Sort by"
                   value={sortConfig?.column ?? ""}
                   onChange={(e) =>
                     setSortConfig(
@@ -320,7 +326,7 @@ export function DataTransform({
                         : null,
                     )
                   }
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:outline-none"
+                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
                 >
                   <option value="">No sort</option>
                   {data.headers.map((h) => (
@@ -331,6 +337,7 @@ export function DataTransform({
                 </select>
                 {sortConfig && (
                   <select
+                    aria-label="Sort direction"
                     value={sortConfig.direction}
                     onChange={(e) =>
                       setSortConfig({
@@ -338,7 +345,7 @@ export function DataTransform({
                         direction: e.target.value as "asc" | "desc",
                       })
                     }
-                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:outline-none"
+                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
                   >
                     <option value="asc">Ascending</option>
                     <option value="desc">Descending</option>
@@ -353,6 +360,7 @@ export function DataTransform({
         <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
           <button
             onClick={() => toggleSection("filters")}
+            aria-expanded={openSections.has("filters")}
             className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5"
           >
             <Filter className="h-4 w-4 text-gray-400" />
@@ -380,11 +388,12 @@ export function DataTransform({
               {filters.map((filter, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2">
                   <select
+                    aria-label={`Filter ${i + 1} column`}
                     value={filter.column}
                     onChange={(e) =>
                       updateFilter(i, { column: e.target.value })
                     }
-                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:outline-none"
+                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
                   >
                     {data.headers.map((h) => (
                       <option key={h} value={h}>
@@ -393,13 +402,14 @@ export function DataTransform({
                     ))}
                   </select>
                   <select
+                    aria-label={`Filter ${i + 1} condition`}
                     value={filter.operator}
                     onChange={(e) =>
                       updateFilter(i, {
                         operator: e.target.value as ColumnFilter["operator"],
                       })
                     }
-                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:outline-none"
+                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
                   >
                     <option value="contains">contains</option>
                     <option value="eq">equals</option>
@@ -413,6 +423,7 @@ export function DataTransform({
                     filter.operator !== "not_empty" && (
                       <input
                         type="text"
+                        aria-label={`Filter ${i + 1} value`}
                         value={filter.value}
                         onChange={(e) =>
                           updateFilter(i, { value: e.target.value })
@@ -422,7 +433,7 @@ export function DataTransform({
                             ? "Number..."
                             : "Value..."
                         }
-                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder-gray-500 focus:border-violet-500/50 focus:outline-none"
+                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder-gray-500 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
                       />
                     )}
                   <button

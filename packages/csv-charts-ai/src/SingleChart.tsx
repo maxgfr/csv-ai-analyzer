@@ -105,7 +105,9 @@ export function SingleChart({
   const handleExportCSV = useCallback(() => {
     if (processedData.length === 0) return;
 
-    const escapeField = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    // Text that a spreadsheet would run as a formula gets an apostrophe
+    const escapeField = (v: string) =>
+      `"${/^[=+\-@\t\r]/.test(v) && !/^[+-][\d\s.,']*(e[+-]?\d+)?%?$/i.test(v) ? "'" : ""}${v.replace(/"/g, '""')}"`;
     const headers = Object.keys(processedData[0] ?? {})
       .map(escapeField)
       .join(",");
@@ -118,7 +120,7 @@ export function SingleChart({
       .join("\n");
 
     const csv = `${headers}\n${rows}`;
-    const blob = new Blob([csv], { type: "text/csv" });
+    const blob = new Blob(["\ufeff", csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

@@ -182,6 +182,7 @@ export function DataTable({ data }: DataTableProps) {
         <div className="flex items-center gap-4">
           <span className="text-sm text-gray-400">Rows per page:</span>
           <select
+            aria-label="Rows per page"
             value={rowsPerPage}
             onChange={(e) => {
               setRowsPerPage(Number(e.target.value));

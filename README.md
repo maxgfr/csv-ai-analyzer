@@ -334,7 +334,7 @@ The table previews the transformed data. **Search visible columns** searches all
 its rows before pagination and only changes the preview; exports and AI analyses
 continue to use the complete transformed dataset. **Local data quality** counts
 missing values, inferred-type mismatches and repeated rows without contacting AI.
-Types are inferred from up to 100 rows; quality checks scan the full dataset.
+Types are inferred from up to 1,000 rows; quality checks scan the full dataset.
 
 **Manual column selection** creates charts without an API key. Numeric operations
 accept complete finite numbers, grouped thousands (`1,234.50`, `1 234.50`) and

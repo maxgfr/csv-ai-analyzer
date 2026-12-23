@@ -11,6 +11,11 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** Save CSV text. Excel reads it as UTF-8 only when it starts with a byte order mark. */
+export function downloadCSV(csv: string, fileName: string): void {
+  downloadBlob(new Blob(["\ufeff", csv], { type: "text/csv" }), fileName);
+}
+
 /** Signed numbers in any local format (-1,234.56, -1.234,56, -5%, 1e3) or a lone sign. */
 const PLAIN_NUMBER =
   /^(?:[+-]|[+-]?[\d\s.,'\u00a0\u202f]*\d[\d\s.,'\u00a0\u202f]*(?:e[+-]?\d+)?\s*%?)$/i;
