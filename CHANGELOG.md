@@ -1,3 +1,22 @@
+## [2.0.6](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.5...v2.0.6) (2026-12-23)
+
+
+### Bug Fixes
+
+* bring back every chart suggestion and the selection after an undo ([ec33875](https://github.com/maxgfr/csv-ai-analyzer/commit/ec3387509155e352b1740cd44377e07e179651fb))
+* count impossible named dates and time zone offsets as invalid ([82e50de](https://github.com/maxgfr/csv-ai-analyzer/commit/82e50dea65d71576920aa00944c0eba9ab593660))
+* detect the delimiter of a file that starts with a blank line ([00f89d5](https://github.com/maxgfr/csv-ai-analyzer/commit/00f89d5eda0714b7f6e4c111c635e0db6235e84f))
+* keep the cents of large amounts in charts and AI totals ([ce5bc84](https://github.com/maxgfr/csv-ai-analyzer/commit/ce5bc844fac41683b7654cc67fd8d63cd0d5d067))
+* keep the previous analysis until a new one replaces it ([652c7ed](https://github.com/maxgfr/csv-ai-analyzer/commit/652c7ed78642a2d30cffce35c59ffceb98b43935))
+* keep the tab opened while a filter is being removed ([fff60a2](https://github.com/maxgfr/csv-ai-analyzer/commit/fff60a2ea78f1287a537d8fea547d62810451ae8))
+* protect a first chat answer while it is streaming ([f117136](https://github.com/maxgfr/csv-ai-analyzer/commit/f11713663cd2ee340b6e36b3b02b510fdad4af87))
+* read dates in the order of the whole file after a search or a filter ([a0681cb](https://github.com/maxgfr/csv-ai-analyzer/commit/a0681cb3b43d3e20a1513dbf97ab26319a9ea912))
+* say when a chat answer was cut before its end ([d9edf57](https://github.com/maxgfr/csv-ai-analyzer/commit/d9edf572c5301d9427efb8a2fc66b37a40c7225e))
+* say when parseCSV leaves cells out, and let the caller keep them ([ae0a819](https://github.com/maxgfr/csv-ai-analyzer/commit/ae0a8193f21584a3cfefbfd5db57ae1cdd8b918e))
+* say which rows a chat question sends, and let people leave them out ([85a8811](https://github.com/maxgfr/csv-ai-analyzer/commit/85a8811f98147a9789ec290a95c24a9ea5e3a9fb))
+* show no average for a compared column without numbers ([fa99aaa](https://github.com/maxgfr/csv-ai-analyzer/commit/fa99aaa0069743392c275c5d4f4217ffdd046017))
+* stop every tab when the API settings are cleared ([006ebed](https://github.com/maxgfr/csv-ai-analyzer/commit/006ebed437004cd75e5bf8ed83647ffa0fec891e))
+
 ## [2.0.5](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.4...v2.0.5) (2026-12-23)
 
 
