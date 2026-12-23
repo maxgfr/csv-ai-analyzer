@@ -13,10 +13,10 @@ permissions:
 
 jobs:
   vulnerability-check:
-    uses: maxgfr/package-checker.sh/.github/workflows/reusable-check.yml@e5a7b6f8dd30396d654864acff0399ac5ff06ff0 # v1.17.33
+    uses: maxgfr/package-checker.sh/.github/workflows/reusable-check.yml@a45fd1fc41dac11997af6dd9d3b97cdcb8223533 # v1.18.28
     with:
       use-ghsa: true
       use-osv: true
       fail-on-vulnerabilities: true
       # The reusable workflow downloads script.sh at this ref: pin it to the same commit
-      script-version: e5a7b6f8dd30396d654864acff0399ac5ff06ff0 # v1.17.33
+      script-version: a45fd1fc41dac11997af6dd9d3b97cdcb8223533 # v1.18.28
