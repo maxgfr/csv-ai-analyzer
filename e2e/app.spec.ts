@@ -293,8 +293,8 @@ test("an API key is never stored in clear text, and forgotten in a new tab unles
     // Saved once the toast shows: encrypting first loads pqbox (WebAssembly)
     await expect(page.getByText("Settings Saved").first()).toBeVisible();
   };
-  /** The key the settings show in a fresh tab, once decrypted. */
-  const keyInNewTab = async () => {
+  /** The settings of a fresh tab show this key. It is decrypted after the page loads. */
+  const expectKeyInNewTab = async (key: string) => {
     const tab = await context.newPage();
     await useStaticCatalog(tab);
     await tab.goto("/");
@@ -303,14 +303,13 @@ test("an API key is never stored in clear text, and forgotten in a new tab unles
     ).toBeVisible();
     await tab.waitForLoadState("networkidle");
     await openSettings(tab);
-    const key = await keyField(tab).inputValue();
+    await expect(keyField(tab)).toHaveValue(key);
     await tab.close();
-    return key;
   };
   await page.goto("/");
   await saveKey(false);
   expect(await storageDump(page, context)).not.toContain("sk-tab-secret");
-  expect(await keyInNewTab()).toBe("");
+  await expectKeyInNewTab("");
   // Reloading the same tab keeps it
   await page.reload();
   await openSettings(page);
@@ -323,14 +322,14 @@ test("an API key is never stored in clear text, and forgotten in a new tab unles
   // The key sealed by pqbox (XChaCha20-Poly1305) under a 256-bit key
   expect(dump).toContain("sealed v3 PQB");
   expect(dump).toContain("key v3 32 bytes");
-  expect(await keyInNewTab()).toBe("sk-tab-secret");
+  await expectKeyInNewTab("sk-tab-secret");
   expect(await context.cookies()).toEqual([]);
 
   // Clear forgets everything
   await openSettings(page);
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(page.getByText("Settings cleared")).toBeVisible();
-  expect(await keyInNewTab()).toBe("");
+  await expectKeyInNewTab("");
 });
 
 const liveModel = (id: string, name: string) => ({
