@@ -1,3 +1,10 @@
+# [2.2.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.1.0...v2.2.0) (2026-12-23)
+
+
+### Features
+
+* describe the site to search engines ([80ec302](https://github.com/maxgfr/csv-ai-analyzer/commit/80ec30287a33cd2049568a99bcddc507b96cf19a))
+
 # [2.1.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.6...v2.1.0) (2026-12-23)
 
 
