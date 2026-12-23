@@ -351,7 +351,7 @@ export function generateDataSummary(data: TabularData): string {
         `- ${col.name} (text): ${uniqueCount} unique values, examples: ${sampleValues}`,
       );
     } else if (col.type === "date") {
-      const range = dateRange(data, col.index);
+      const range = dateRange(data, col);
       summary.push(
         `- ${col.name} (date): ${range.count} values${range.count ? `, from ${range.first} to ${range.last}` : ""}`,
       );
@@ -392,9 +392,9 @@ const MAX_GROUPS = 50;
 /** Groups listed per breakdown (largest first); the rest are counted. */
 const SHOWN_GROUPS = 10;
 
-function dateRange(data: TabularData, index: number) {
-  const values = data.rows.map((row) => row[index] ?? "");
-  const order = detectDateOrder(values);
+function dateRange(data: TabularData, column: TabularData["columns"][number]) {
+  const values = data.rows.map((row) => row[column.index] ?? "");
+  const order = column.dateOrder ?? detectDateOrder(values);
   let first: { time: number; text: string } | null = null;
   let last: { time: number; text: string } | null = null;
   let count = 0;
@@ -475,7 +475,9 @@ function summarizeGroups(data: TabularData): string[] {
 
   const dateCol = data.columns.find((c) => c.type === "date");
   if (dateCol) {
-    const order = detectDateOrder(data.rows.map((r) => r[dateCol.index] ?? ""));
+    const order =
+      dateCol.dateOrder ??
+      detectDateOrder(data.rows.map((r) => r[dateCol.index] ?? ""));
     const times = data.rows
       .map((r) => parseDateValue(r[dateCol.index] ?? "", order))
       .filter((t): t is number => t !== null);

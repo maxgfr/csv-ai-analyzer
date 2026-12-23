@@ -60,6 +60,12 @@ export function transformData(
     .filter((f) => f.index >= 0);
   const excluded = new Set(options.excludedColumns);
   if (!filters.length && !excluded.size && !options.sort) return data;
+  // Read the day/month order before filtering: the rows left may not show it
+  const source = filters.length
+    ? data.columns.map((c) =>
+        c.type === "date" ? { ...c, dateOrder: dateOrderOf(data.rows, c) } : c,
+      )
+    : data.columns;
   let rows = filters.length
     ? data.rows.filter((row) =>
         filters.every((f) => {
@@ -89,8 +95,8 @@ export function transformData(
         }),
       )
     : data.rows;
-  if (options.sort) rows = sortRows(rows, data.columns, options.sort);
-  const columns = data.columns.filter((c) => !excluded.has(c.name));
+  if (options.sort) rows = sortRows(rows, source, options.sort);
+  const columns = source.filter((c) => !excluded.has(c.name));
   if (excluded.size)
     rows = rows.map((row) => columns.map((c) => row[c.index] ?? ""));
   return {
@@ -127,11 +133,7 @@ export function tableRowIndices(
       indices.push(i);
   }
   if (!sort) return indices;
-  const compare = rowComparator(
-    data.columns,
-    sort,
-    indices.map((i) => data.rows[i]!),
-  );
+  const compare = rowComparator(data.columns, sort, data.rows);
   return compare
     ? indices.sort((a, b) => compare(data.rows[a]!, data.rows[b]!))
     : indices;
@@ -146,6 +148,17 @@ function sortRows(
   return compare ? [...rows].sort(compare) : rows;
 }
 
+/** The day/month order of a date column, read from every row of the file. */
+function dateOrderOf(
+  rows: string[][],
+  column: CSVData["columns"][number],
+): DateOrder {
+  return (
+    column.dateOrder ??
+    detectDateOrder(rows.map((row) => row[column.index] ?? ""))
+  );
+}
+
 /** Empty cells stay at the end whatever the direction; the rest follow the column type. */
 function rowComparator(
   columns: CSVData["columns"],
@@ -154,10 +167,7 @@ function rowComparator(
 ): ((a: string[], b: string[]) => number) | null {
   const col = columns.find((c) => c.name === sort.column);
   if (!col) return null;
-  const order =
-    col.type === "date"
-      ? detectDateOrder(rows.map((row) => row[col.index] ?? ""))
-      : undefined;
+  const order = col.type === "date" ? dateOrderOf(rows, col) : undefined;
   const sign = sort.direction === "desc" ? -1 : 1;
   return (a, b) => {
     const x = a[col.index] ?? "",

@@ -1,3 +1,5 @@
+import type { DateOrder } from "./values";
+
 export type ChartType = "bar" | "line" | "pie" | "scatter" | "area";
 export type AggregationType = "sum" | "avg" | "count" | "min" | "max" | "none";
 
@@ -8,6 +10,11 @@ export interface TabularData {
     name: string;
     type: "string" | "number" | "date" | "boolean";
     index: number;
+    /**
+     * Day/month order of a date column, when it was read from more rows than
+     * these (a filter was applied). Detected from the rows when omitted.
+     */
+    dateOrder?: DateOrder;
   }[];
   rowCount: number;
 }

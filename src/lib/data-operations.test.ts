@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCSV } from "./csv-parser";
+import { generateDataSummary, parseCSV } from "./csv-parser";
 import { transformData, tableRows, tableRowIndices } from "./data-operations";
 import { executeDataTask } from "./data-tasks";
 import { compareDataSets } from "./comparison";
@@ -97,6 +97,33 @@ it("keeps empty cells at the end in both sort directions", () => {
     sort: { column: "n", direction: "desc" },
   });
   expect(sorted.rows.map((r) => r[0])).toEqual(["10", "2", "1", ""]);
+});
+
+it("reads dates in the order of the whole file after a search or a filter", () => {
+  // 12/31 shows month/day: 01/02 is January 2 and 02/01 is February 1
+  const data = parseCSV(
+    "day,note\n12/31/2024,skip\n01/02/2024,keep\n02/01/2024,keep",
+  );
+  const sort = { column: "day", direction: "asc" as const };
+  const days = (rows: string[][]) => rows.map((row) => row[0]);
+  expect(days(tableRows(data, "keep", sort))).toEqual([
+    "01/02/2024",
+    "02/01/2024",
+  ]);
+  const filtered = transformData(data, {
+    filters: [{ column: "note", operator: "eq", value: "keep" }],
+    excludedColumns: [],
+    sort,
+  });
+  expect(days(filtered.rows)).toEqual(["01/02/2024", "02/01/2024"]);
+  // The filtered rows no longer show the order: the table still knows it
+  expect(days(tableRows(filtered, "", sort))).toEqual([
+    "01/02/2024",
+    "02/01/2024",
+  ]);
+  expect(generateDataSummary(filtered)).toContain(
+    "from 01/02/2024 to 02/01/2024",
+  );
 });
 
 it("returns table rows as indices for the worker", () => {

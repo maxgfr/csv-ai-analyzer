@@ -22,7 +22,8 @@ export function analyzeDataQuality(data: TabularData): DataQualityResult {
   }));
   const dateOrders = data.columns.map((c) =>
     c.type === "date"
-      ? detectDateOrder(data.rows.map((row) => row[c.index] ?? ""))
+      ? (c.dateOrder ??
+        detectDateOrder(data.rows.map((row) => row[c.index] ?? "")))
       : undefined,
   );
   const seen = new Set<string>();

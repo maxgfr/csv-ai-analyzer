@@ -272,7 +272,7 @@ function dateBuckets(
   if (!enabled || xColDef.type !== "date") return plainKey;
   const raws = data.rows.map((row) => String(row[xColDef.index] ?? "").trim());
   if (new Set(raws.filter(Boolean)).size <= limit) return plainKey;
-  const order = detectDateOrder(raws);
+  const order = xColDef.dateOrder ?? detectDateOrder(raws);
   const isoOf = (raw: string) => {
     const time = parseDateValue(raw, order);
     return time === null ? null : new Date(time).toISOString();
@@ -326,7 +326,9 @@ function selectPoints(
     const labels = points.map((p) => String(p[x.xCol] ?? ""));
     // One day/month order for the whole column
     const order =
-      x.xColDef.type === "date" ? detectDateOrder(labels) : undefined;
+      x.xColDef.type === "date"
+        ? (x.xColDef.dateOrder ?? detectDateOrder(labels))
+        : undefined;
     const keyed = points.map((point, i) => ({
       point,
       key:

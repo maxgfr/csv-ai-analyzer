@@ -5,12 +5,15 @@ import {
   detectCSVDelimiter,
   uniqueHeaders,
   generateDataSummary as pkgGenerateDataSummary,
+  type DateOrder,
 } from "csv-charts-ai";
 
 export interface CSVColumn {
   name: string;
   type: "string" | "number" | "date" | "boolean";
   index: number;
+  /** Day/month order of the whole file's dates, kept when rows are filtered out. */
+  dateOrder?: DateOrder;
 }
 
 export interface CSVData {
