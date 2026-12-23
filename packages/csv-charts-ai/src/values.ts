@@ -73,9 +73,10 @@ export function parseDateValue(
     if (zone && zone.toUpperCase() !== "Z") {
       const sign = zone.startsWith("-") ? -1 : 1;
       const digits = zone.slice(1).replace(":", "");
-      const offset =
-        Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2) || "0");
-      time -= sign * offset * 60_000;
+      const offsetHours = Number(digits.slice(0, 2)),
+        offsetMinutes = Number(digits.slice(2) || "0");
+      if (offsetHours > 23 || offsetMinutes > 59) return null;
+      time -= sign * (offsetHours * 60 + offsetMinutes) * 60_000;
     }
     return time;
   }
@@ -88,9 +89,11 @@ export function parseDateValue(
     if (!order && month > 12 && day <= 12) [month, day] = [day, month];
     return isValidDay(year, month, day) ? Date.UTC(year, month - 1, day) : null;
   }
-  if (!/^[A-Za-z]{3,9}\s\d{1,2},?\s\d{4}$/.test(text)) return null;
+  const named = /^[A-Za-z]{3,9}\s(\d{1,2}),?\s\d{4}$/.exec(text);
+  if (!named) return null;
   const date = Date.parse(`${text} UTC`);
-  return Number.isFinite(date) ? date : null;
+  // Date.parse moves February 30 to March 1 instead of rejecting it
+  return new Date(date).getUTCDate() === Number(named[1]) ? date : null;
 }
 
 function isValidDay(year: number, month: number, day: number): boolean {

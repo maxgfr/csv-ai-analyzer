@@ -41,6 +41,23 @@ it("validates dates and leap years", () => {
   expect(isDateValue("2025-02-29")).toBe(false);
   expect(isDateValue("31/02/2024")).toBe(false);
 });
+it("counts impossible named dates and time zone offsets as invalid", () => {
+  const data = parseCSV(
+    [
+      "when",
+      '"February 29, 2024"',
+      '"February 30, 2024"',
+      "2024-01-01T10:00+14:00",
+      "2024-01-01T10:00-0530",
+      "2024-01-01T10:00+99:99",
+      "2024-01-01T10:00+05:75",
+      ...Array<string>(12).fill('"May 1, 2024"'),
+    ].join("\n"),
+    { delimiter: "," },
+  );
+  expect(data.columns[0]?.type).toBe("date");
+  expect(analyzeDataQuality(data).columns[0]?.invalid).toBe(3);
+});
 it("serializes Excel dates consistently and preserves requested extra cells", () => {
   const data = convertXLSXRows(
     [["date"], [new Date("2024-05-01T00:00:00Z"), "extra"]],
