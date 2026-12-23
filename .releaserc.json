@@ -14,7 +14,7 @@
         "parserOpts": {
           "headerPattern": "^(\\w*)(?:\\(([^()]*)\\))?!?: (.*)$",
           "breakingHeaderPattern": "^(\\w*)(?:\\(([^()]*)\\))?!: (.*)$",
-          "noteKeywords": ["BREAKING CHANGE:", "BREAKING-CHANGE:"]
+          "noteKeywords": ["BREAKING CHANGE", "BREAKING-CHANGE"]
         }
       }
     ],
@@ -24,7 +24,7 @@
         "parserOpts": {
           "headerPattern": "^(\\w*)(?:\\(([^()]*)\\))?!?: (.*)$",
           "breakingHeaderPattern": "^(\\w*)(?:\\(([^()]*)\\))?!: (.*)$",
-          "noteKeywords": ["BREAKING CHANGE:", "BREAKING-CHANGE:"]
+          "noteKeywords": ["BREAKING CHANGE", "BREAKING-CHANGE"]
         }
       }
     ],
