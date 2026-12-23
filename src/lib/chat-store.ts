@@ -150,8 +150,11 @@ export function chatWithPendingAnswer(): ChatMessage[] {
 }
 
 /** Put back answers that were set aside with the data they describe. */
-export function restoreChatHistory(history: ChatMessage[]) {
-  updateStore({ history });
+export function restoreChatHistory(
+  history: ChatMessage[],
+  activeTab: AnalysisTab,
+) {
+  updateStore({ history, activeTab });
 }
 
 export function clearChatStore() {

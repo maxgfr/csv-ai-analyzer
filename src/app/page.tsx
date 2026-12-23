@@ -214,11 +214,13 @@ export default function HomePage() {
         history: chatWithPendingAnswer(),
       });
     else kept.delete(from);
+    const { activeTab } = getChatStore();
     resetAnalysis();
     const previous = kept.get(to);
     if (previous) {
       setAnalysisResults(previous.results);
-      restoreChatHistory(previous.history);
+      // An undo applies a moment after the click: the tab opened since stays open
+      restoreChatHistory(previous.history, activeTab);
     } else if (hadResults)
       toast.info("AI results set aside", {
         description:
