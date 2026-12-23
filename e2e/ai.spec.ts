@@ -674,22 +674,22 @@ test("a remembered key is stored encrypted and still sent after a reload", async
   expect(auth).toContain("Bearer sk-e2e-secret");
 });
 
+const amountByName = {
+  type: "bar",
+  title: "Amount by name",
+  description: "",
+  xColumn: "name",
+  yColumn: "amount",
+  aggregation: "sum",
+  reasoning: "",
+};
+
 test("undoing a filter brings the AI results, charts and chat back", async ({
   page,
 }) => {
   const calls = await mockAI(page, {
     chat: "Two people are listed.",
-    charts: [
-      {
-        type: "bar",
-        title: "Amount by name",
-        description: "",
-        xColumn: "name",
-        yColumn: "amount",
-        aggregation: "sum",
-        reasoning: "",
-      },
-    ],
+    charts: [amountByName],
   });
   await configure(page);
   await page.getByRole("button", { name: "Run Complete Analysis" }).click();
@@ -723,6 +723,42 @@ test("undoing a filter brings the AI results, charts and chat back", async ({
   await page.getByRole("tab", { name: "Summary", exact: true }).click();
   await expect(summary).toBeVisible();
   expect(calls.filter((call) => call !== "questions")).toHaveLength(paid);
+});
+
+test("cancelling a second analysis keeps the results of the first", async ({
+  page,
+}) => {
+  await mockAI(page, { charts: [amountByName] });
+  await configure(page);
+  const run = page.getByRole("button", { name: "Run Complete Analysis" });
+  await run.click();
+  const summary = page.getByText("Verified summary", { exact: true });
+  const chart = page.getByRole("heading", {
+    level: 3,
+    name: "Amount by name",
+    exact: true,
+  });
+  await expect(summary).toBeVisible();
+  await expect(chart).toBeVisible();
+  await expect(run).toBeEnabled();
+
+  // The second run never gets an answer
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let started = false;
+  await page.route("**/mock-ai/v1/**", async (route) => {
+    started = true;
+    await held;
+    await route.abort().catch(() => undefined);
+  });
+  await run.click();
+  await expect.poll(() => started).toBe(true);
+  await expect(summary).toBeVisible();
+  await page.getByRole("button", { name: "Cancel analysis" }).click();
+  await expect(run).toBeEnabled();
+  await expect(summary).toBeVisible();
+  await expect(chart).toBeVisible();
+  release();
 });
 
 test("a reload asks before the AI results are lost", async ({ page }) => {

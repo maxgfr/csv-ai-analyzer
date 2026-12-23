@@ -305,8 +305,8 @@ export default function HomePage() {
 
     const signal = requests.start("all");
     setIsAnalyzingAll(true);
-    setAnalysisResults({ summary: null, anomalies: null, charts: null });
-    setGeneratedCharts([]);
+    // The previous results stay until new ones replace them: a cancelled or
+    // failed run must not cost the ones already paid for
     setSummaryError(null);
     setAnomaliesError(null);
     setChartGenerationError(null);
