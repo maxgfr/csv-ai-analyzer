@@ -138,6 +138,17 @@ export function updateChatMessageByIndex(
   updateStore({ history: updated });
 }
 
+/** The chat with the answer being streamed, as if it had been stopped now. */
+export function chatWithPendingAnswer(): ChatMessage[] {
+  const { history, isLoading, pendingPrompt, streamingResponse } = store;
+  return isLoading && pendingPrompt
+    ? [
+        ...history,
+        { prompt: pendingPrompt, response: streamingResponse, cancelled: true },
+      ]
+    : history;
+}
+
 /** Put back answers that were set aside with the data they describe. */
 export function restoreChatHistory(history: ChatMessage[]) {
   updateStore({ history });

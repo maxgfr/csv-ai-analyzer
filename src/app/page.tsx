@@ -60,6 +60,7 @@ import {
 } from "~/lib/ai-service";
 import { loadApiSettings, type StoredSettings } from "~/lib/storage";
 import {
+  chatWithPendingAnswer,
   clearChatStore,
   getChatStore,
   restoreChatHistory,
@@ -160,11 +161,17 @@ export default function HomePage() {
     toast.dismiss("analysis-toast");
   }, [requests]);
 
-  const hasAnalysisResults = () =>
-    !!analysisResults.summary ||
-    !!analysisResults.anomalies ||
-    suggestionsRef.current.length > 0 ||
-    getChatStore().history.length > 0;
+  const hasAnalysisResults = () => {
+    const chat = getChatStore();
+    return (
+      !!analysisResults.summary ||
+      !!analysisResults.anomalies ||
+      suggestionsRef.current.length > 0 ||
+      chat.history.length > 0 ||
+      // The first answer is not in the history until it is complete
+      chat.isLoading
+    );
+  };
 
   // Results set aside by a filter or a hidden column, by the content they
   // describe: undoing the change brings them back instead of paying for them again.
@@ -187,7 +194,7 @@ export default function HomePage() {
           charts: suggestionsRef.current,
           selectedCharts: generatedCharts.map((chart) => chart.id),
         },
-        history: getChatStore().history,
+        history: chatWithPendingAnswer(),
       });
     else kept.delete(from);
     resetAnalysis();

@@ -804,6 +804,47 @@ test("cancelling a second analysis keeps the results of the first", async ({
   release();
 });
 
+test("a first answer still streaming is protected like a finished one", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/mock-ai/v1/**", async (route) => {
+    if (!route.request().postDataJSON().stream)
+      return objectResponse(route, { questions: [] });
+    await held;
+    await route.abort().catch(() => undefined);
+  });
+  await configure(page);
+  /** Whether closing or reloading the tab now would ask first. */
+  const asksBeforeLeaving = () =>
+    page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  expect(await asksBeforeLeaving()).toBe(false);
+
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await page
+    .getByPlaceholder("Ask a question about your data...")
+    .fill("Who has the most?");
+  await page.getByRole("button", { name: "Send question" }).click();
+  await expect(page.getByText("Analyzing...", { exact: true })).toBeVisible();
+  expect(await asksBeforeLeaving()).toBe(true);
+
+  // A filter stops the answer; undoing it brings the question back
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByPlaceholder("Value...").fill("Bob");
+  const question = page.getByText("Who has the most?", { exact: true });
+  await expect(question).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove filter 1" }).click();
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await expect(question).toBeVisible();
+  release();
+});
+
 test("a reload asks before the AI results are lost", async ({ page }) => {
   await mockAI(page);
   await configure(page);
