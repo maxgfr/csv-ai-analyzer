@@ -51,8 +51,8 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      - name: Verify static social images
-        run: test -f out/opengraph-image && test -f out/twitter-image
+      - name: Verify the static social image
+        run: test -f out/og.png
 
       - name: Upload browser traces
         if: failure()

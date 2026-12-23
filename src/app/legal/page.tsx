@@ -2,12 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Shield, Database, Lock, ExternalLink } from "lucide-react";
 
+const description =
+  "What CSV AI Analyzer keeps in your browser, what an AI provider receives when you use an AI feature, and how your API key is stored.";
+
 export const metadata: Metadata = {
   // The root layout's template appends " | CSV AI Analyzer"
   title: "Legal & Privacy",
-  description:
-    "Privacy policy and legal information for CSV AI Analyzer. Your data stays in your browser.",
+  description,
   alternates: { canonical: "/legal/" },
+  // replaces the whole object of the root layout, which describes the home page
+  openGraph: {
+    title: "Legal & Privacy | CSV AI Analyzer",
+    description,
+    type: "website",
+    locale: "en_US",
+    url: "/legal/",
+    siteName: "CSV AI Analyzer",
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
+  },
 };
 
 export default function LegalPage() {

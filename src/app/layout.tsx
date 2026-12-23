@@ -8,15 +8,20 @@ import { ThemeProvider } from "~/lib/theme";
 import { VersionGuard } from "./_components/VersionGuard";
 
 const siteUrl = "https://csv-ai-analyzer.maxgfr.fr";
+const title = "CSV AI Analyzer: analyze CSV and Excel files with AI";
+const description =
+  "Open a CSV or Excel file in your browser, get a summary, charts and anomalies, and ask questions about it. Works with your own AI key or a local model.";
 
 export const metadata: Metadata = {
   title: {
-    default: "CSV AI Analyzer | Analyze your data with AI",
+    default: title,
     template: "%s | CSV AI Analyzer",
   },
-  description:
-    "Free online tool to analyze CSV files with AI. Generate intelligent charts, detect anomalies, and get insights. 100% private when using a custom endpoint",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+  description,
+  icons: [
+    { rel: "icon", url: "/icon.svg", type: "image/svg+xml" },
+    { rel: "icon", url: "/favicon.ico", sizes: "48x48" },
+  ],
   keywords: [
     "CSV analyzer",
     "AI data analysis",
@@ -29,26 +34,23 @@ export const metadata: Metadata = {
     "chart generator",
     "privacy-first analytics",
   ],
-  authors: [{ name: "Maxime Music", url: "https://github.com/maxgfr" }],
-  creator: "Maxime Music",
+  authors: [{ name: "Maxime Golfier", url: "https://maxgfr.fr/" }],
+  creator: "Maxime Golfier",
   metadataBase: new URL(siteUrl),
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "CSV AI Analyzer | Free AI-Powered Data Analysis",
-    description:
-      "Upload CSV files and instantly generate intelligent charts with AI. Detect anomalies, get insights, and visualize your data. 100% private when using a custom endpoint",
+    title,
+    description,
     type: "website",
     locale: "en_US",
-    url: siteUrl,
+    url: "/",
     siteName: "CSV AI Analyzer",
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "CSV AI Analyzer | Free AI-Powered Data Analysis",
-    description:
-      "Upload CSV files and instantly generate intelligent charts with AI. 100% private when using a custom endpoint",
   },
   robots: {
     index: true,
@@ -73,33 +75,34 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "CSV AI Analyzer",
-  url: siteUrl,
-  description:
-    "Free online tool to analyze CSV files with AI. Generate intelligent charts, detect anomalies, and get insights. 100% private when using a custom endpoint",
+  url: `${siteUrl}/`,
+  description,
+  image: `${siteUrl}/og.png`,
   applicationCategory: "BusinessApplication",
   operatingSystem: "Any",
+  inLanguage: ["en"],
+  isAccessibleForFree: true,
   offers: {
     "@type": "Offer",
     price: "0",
-    priceCurrency: "USD",
+    priceCurrency: "EUR",
   },
   featureList: [
-    "AI-powered data analysis",
-    "Automatic chart generation from CSV",
+    "Summary of a CSV or Excel file",
+    "Chart suggestions: bar, line, pie, scatter and area",
     "Anomaly and outlier detection",
-    "Natural language data queries",
-    "Privacy-first: the app does not store your data. Use a self-hosted/custom endpoint to keep processing local",
-    "Support for OpenAI GPT models",
-    "Multiple chart types: Bar, Line, Pie, Scatter, Area",
+    "Questions about the data in plain language",
+    "Your own API key, or a model on your own machine",
   ],
   browserRequirements:
     "Requires JavaScript. Works on Chrome, Firefox, Safari, Edge.",
+  sameAs: "https://github.com/maxgfr/csv-ai-analyzer",
   author: {
     "@type": "Person",
-    name: "Maxime Music",
-    url: "https://github.com/maxgfr",
+    name: "Maxime Golfier",
+    url: "https://maxgfr.fr/",
   },
-  softwareVersion: "1.0.0",
+  softwareVersion: process.env.NEXT_PUBLIC_APP_VERSION,
 };
 
 // 'unsafe-eval' is only needed by the dev server (React Refresh / Turbopack);
