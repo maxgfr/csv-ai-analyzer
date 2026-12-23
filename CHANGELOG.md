@@ -1,3 +1,10 @@
+# [2.1.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.6...v2.1.0) (2026-12-23)
+
+
+### Features
+
+* serve the site from its own domain ([e3d201e](https://github.com/maxgfr/csv-ai-analyzer/commit/e3d201e501086ae39083d0720dd0b10a1b4a3914))
+
 ## [2.0.6](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.0.5...v2.0.6) (2026-12-23)
 
 
