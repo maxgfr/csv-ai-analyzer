@@ -8,7 +8,7 @@ Open a CSV or Excel file in your browser, clean it up, chart it, and ask questio
 
 **[Open the app](https://csv-ai-analyzer.maxgfr.fr/)** (sample datasets included)
 
-![A sales file opened in the app, then analyzed and charted](.github/assets/app.gif)
+[![Demo: a year of coffee sales is imported, summed up, checked for mistakes, charted, then questioned in the chat](.github/assets/demo.webp)](https://csv-ai-analyzer.maxgfr.fr/)
 
 ## What you can do
 
