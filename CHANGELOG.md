@@ -1,3 +1,9 @@
+## [2.2.3](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.2...v2.2.3) (2026-12-24)
+
+### Bug Fixes
+
+* replace nothing here before all the data of the old address arrived ([b9b1afb](https://github.com/maxgfr/csv-ai-analyzer/commit/b9b1afbbea1eab2c2780b6eb0e49b8cfd0ea5b02))
+
 ## [2.2.2](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.1...v2.2.2) (2026-12-23)
 
 ### Bug Fixes
