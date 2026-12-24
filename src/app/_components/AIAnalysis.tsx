@@ -307,7 +307,9 @@ export function AIAnalysis({
 
   // Auto-fetch suggested questions when custom tab is first shown
   useEffect(() => {
+    // While a filter or a hidden column is applied, `data` is still the old one
     if (
+      disabled ||
       activeTab !== "custom" ||
       suggestionsLoadedRef.current ||
       customHistory.length > 0 ||
@@ -337,7 +339,7 @@ export function AIAnalysis({
         if (requests.isLatest("suggestions", signal))
           setIsLoadingSuggestions(false);
       });
-  }, [activeTab, data, apiSettings]);
+  }, [activeTab, data, apiSettings, disabled]);
 
   const handleGenerateSummary = async () => {
     const config = getConfig("summary");

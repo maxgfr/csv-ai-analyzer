@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { storageDump, useStaticCatalog } from "./storage-dump";
+import { slowWorker, storageDump, useStaticCatalog } from "./storage-dump";
 // The catalog comes from public/models.json
 test.beforeEach(({ page }) => useStaticCatalog(page));
 async function configure(page: Page, csv = "name,amount\nAlice,20\nBob,2") {
@@ -934,4 +934,34 @@ test("a reload asks before the AI results are lost", async ({ page }) => {
   // Nothing to lose any more: no question
   await page.reload();
   expect(dialogs).toHaveLength(1);
+});
+
+/** Enough rows for the transforms to run in a worker. */
+const largeCSV = `name,secret\n${Array.from({ length: 10_000 }, (_, i) => `person-${i},hidden-${i}`).join("\n")}`;
+
+test("a column being hidden is not sent with the suggested questions", async ({
+  page,
+}) => {
+  const worker = await slowWorker(page, "transform");
+  const sent: string[] = [];
+  await mockAI(page);
+  page.on("request", (request) => {
+    if (request.url().includes("/mock-ai/v1/"))
+      sent.push(request.postData() ?? "");
+  });
+  await configure(page, largeCSV);
+  await worker.hold();
+  await page.getByRole("button", { name: "Columns", exact: true }).click();
+  await page.getByRole("button", { name: "secret", exact: true }).click();
+  await expect(page.getByText("Applying transforms…")).toBeVisible();
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await page.waitForTimeout(500);
+  expect(sent).toHaveLength(0);
+
+  await worker.release();
+  await expect(page.getByText("Applying transforms…")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toContain("person-1");
+  expect(sent[0]).not.toContain("hidden-1");
 });

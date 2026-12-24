@@ -62,3 +62,38 @@ export async function useStaticCatalog(page: Page) {
     route.abort(),
   );
 }
+
+/**
+ * Keep the messages of one kind from the data workers while `hold` is on, as a
+ * large file would, until `release` lets them through.
+ */
+export async function slowWorker(page: Page, kind: "import" | "transform") {
+  await page.addInitScript((held) => {
+    const waiting: (() => void)[] = [];
+    const control = {
+      hold: false,
+      release: () => waiting.splice(0).forEach((send) => send()),
+    };
+    Object.assign(window, { slowWorker: control });
+    window.Worker = class extends Worker {
+      postMessage(message: unknown) {
+        if (control.hold && (message as { kind?: string }).kind === held)
+          waiting.push(() => super.postMessage(message));
+        else super.postMessage(message);
+      }
+    };
+  }, kind);
+  const run = (action: "hold" | "pass" | "release") =>
+    page.evaluate((wanted) => {
+      const { slowWorker } = window as unknown as {
+        slowWorker: { hold: boolean; release: () => void };
+      };
+      if (wanted === "release") slowWorker.release();
+      else slowWorker.hold = wanted === "hold";
+    }, action);
+  return {
+    hold: () => run("hold"),
+    pass: () => run("pass"),
+    release: () => run("release"),
+  };
+}
