@@ -90,7 +90,7 @@ export const processChartDataMultiSeries = (
     return { data: [], seriesKeys: [], yKey: chart.yAxis };
 
   // Find actual columns (case-insensitive match)
-  const xColDef = data.columns.find(
+  const xColumn = data.columns.find(
     (c) => c.name.toLowerCase() === chart.xAxis.toLowerCase(),
   );
   const yColDef = data.columns.find(
@@ -102,7 +102,18 @@ export const processChartDataMultiSeries = (
       )
     : undefined;
 
-  if (!xColDef) return { data: [], seriesKeys: [], yKey: chart.yAxis };
+  if (!xColumn) return { data: [], seriesKeys: [], yKey: chart.yAxis };
+  // Read from every row: those without a value are not drawn, and may be the
+  // only ones that show whether the day or the month comes first
+  const xColDef: ColumnInfo =
+    xColumn.type === "date" && !xColumn.dateOrder
+      ? {
+          ...xColumn,
+          dateOrder: detectDateOrder(
+            data.rows.map((row) => String(row[xColumn.index] ?? "")),
+          ),
+        }
+      : xColumn;
 
   const xCol = xColDef.name;
   const xIdx = xColDef.index;

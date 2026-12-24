@@ -158,6 +158,32 @@ describe("number and date parsing", () => {
     );
   });
 
+  it("reads the dates of a chart in the order of the whole column", () => {
+    // Only the row without an amount shows that the month comes first
+    const days: TabularData = {
+      headers: ["day", "value"],
+      columns: [
+        { name: "day", index: 0, type: "date" },
+        { name: "value", index: 1, type: "number" },
+      ],
+      rows: [
+        ["12/31/2024", ""],
+        ["01/02/2024", "1"],
+        ["02/01/2024", "2"],
+      ],
+      rowCount: 3,
+    };
+    for (const aggregation of ["sum", "none"] as const)
+      expect(
+        processChartData(days, {
+          ...chart,
+          type: "line",
+          xAxis: "day",
+          aggregation,
+        }).map((point) => point.day),
+      ).toEqual(["01/02/2024", "02/01/2024"]);
+  });
+
   it("infers the type from values spread over the whole column", () => {
     const values = [
       ...Array<string>(500).fill("n/a"),
