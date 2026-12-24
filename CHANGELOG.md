@@ -1,3 +1,16 @@
+## [2.2.4](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.3...v2.2.4) (2026-12-24)
+
+### Bug Fixes
+
+* detect the delimiter of a file with escaped quotes ([526e4c8](https://github.com/maxgfr/csv-ai-analyzer/commit/526e4c8fb1d995f2ceb8ecb7b6dc1e9769a14497))
+* do not let a late re-read replace the file opened since ([5574b80](https://github.com/maxgfr/csv-ai-analyzer/commit/5574b80d13f95806b1a780adbf0c88f8f75a7d3f))
+* do not suggest questions from a column being hidden ([836733b](https://github.com/maxgfr/csv-ai-analyzer/commit/836733b358b5e7433a906dfb20d4c17df5ca7b89))
+* follow the choice of another tab not to send rows with a question ([c1b5609](https://github.com/maxgfr/csv-ai-analyzer/commit/c1b5609e2a4060093c399f7d59b1e47886dd6e22))
+* keep the answer a filter on a large file stops ([65f45aa](https://github.com/maxgfr/csv-ai-analyzer/commit/65f45aa2d53dbc5b21442d837a6b47d898e56873))
+* keep the cents of a total over many rows ([6549578](https://github.com/maxgfr/csv-ai-analyzer/commit/65495788b3c9daf528af519e30a69a074b718da3))
+* keep the charts on screen when new ones are unusable ([325f239](https://github.com/maxgfr/csv-ai-analyzer/commit/325f2393d3522fccb5fa585e31e30202246afd9d))
+* order a chart by the dates of the whole column ([247704e](https://github.com/maxgfr/csv-ai-analyzer/commit/247704eae2d1030688b73e83d0b2c83cd7f0ea45))
+
 ## [2.2.3](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.2...v2.2.3) (2026-12-24)
 
 ### Bug Fixes
