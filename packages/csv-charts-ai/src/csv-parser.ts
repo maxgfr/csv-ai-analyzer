@@ -128,8 +128,10 @@ export function detectCSVDelimiter(csv: string): string {
   let quoted = false;
   let start = 0;
   for (let i = 0; i < csv.length && firstLines.length < 5; i++) {
+    if (quoted && isEscapedQuote(csv, i)) i++;
     // A quote opens a quoted field only at the start of a field
-    if (csv[i] === '"' && (quoted || isFieldStart(csv, i))) quoted = !quoted;
+    else if (csv[i] === '"' && (quoted || isFieldStart(csv, i)))
+      quoted = !quoted;
     if (csv[i] === "\n" && !quoted) {
       // A blank line says nothing about the delimiter
       const line = csv.slice(start, i);
@@ -151,7 +153,8 @@ export function detectCSVDelimiter(csv: string): string {
     const counts: Record<string, number> = { ",": 0, ";": 0, "\t": 0, "|": 0 };
     for (let i = 0; i < line.length; i++) {
       const char = line[i]!;
-      if (char === '"' && (inQuotes || isFieldStart(line, i))) {
+      if (inQuotes && isEscapedQuote(line, i)) i++;
+      else if (char === '"' && (inQuotes || isFieldStart(line, i))) {
         inQuotes = !inQuotes;
       } else if (!inQuotes && char in counts) {
         counts[char]!++;
@@ -181,6 +184,11 @@ export function detectCSVDelimiter(csv: string): string {
   }
 
   return best;
+}
+
+/** Two quotes inside a quoted field are one literal quote, and do not close it. */
+function isEscapedQuote(text: string, i: number): boolean {
+  return text[i] === '"' && text[i + 1] === '"';
 }
 
 function isFieldStart(text: string, i: number): boolean {

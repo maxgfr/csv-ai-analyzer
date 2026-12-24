@@ -45,6 +45,15 @@ describe("parseCSV", () => {
   });
 
   describe("delimiter detection", () => {
+    it("does not count separators after an escaped quote", () => {
+      const result = parseCSV(
+        'name;price\n"Pipe 5"", steel, grey, long";10\n"Pipe 6"", steel, grey, long";12',
+      );
+      expect(result.headers).toEqual(["name", "price"]);
+      const bare = parseCSV('"a""b,c,d";n\n"a""b,c,d";10');
+      expect(bare.rows).toEqual([['a"b,c,d', "10"]]);
+    });
+
     it("auto-detects semicolon delimiter", () => {
       const data = parseCSV("name;age;city\nAlice;30;Paris\nBob;25;London");
       expect(data.headers).toEqual(["name", "age", "city"]);
