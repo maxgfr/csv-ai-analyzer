@@ -81,6 +81,31 @@ export function LandingPage({
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <FeaturesGrid />
           <HowItWorks />
+          <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-lg font-semibold text-white">
+                What works without an API key
+              </h3>
+              <p className="text-sm text-gray-400">
+                Open a CSV or Excel file and you get a table you can sort,
+                search and filter. The app counts missing values and repeated
+                rows, compares two files, and exports the rows you kept as CSV.
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-2 text-lg font-semibold text-white">
+                What the AI receives
+              </h3>
+              <p className="text-sm text-gray-400">
+                Nothing until you use an AI feature. Then your browser sends
+                your provider the column names, statistics and some rows: the
+                first 5 for the summary and charts, the first 50 for anomalies,
+                up to 20,000 characters of rows for the chat, where you can
+                leave them out. With a model on your own computer, nothing
+                leaves it.
+              </p>
+            </div>
+          </div>
           {/* Footer info */}
           <div className="mx-auto mt-16 max-w-2xl pb-16 text-center">
             <p className="text-sm text-gray-500">

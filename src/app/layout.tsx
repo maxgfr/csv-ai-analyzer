@@ -39,6 +39,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   alternates: {
     canonical: "/",
+    languages: { en: "/", fr: "/fr/", "x-default": "/" },
   },
   openGraph: {
     title,
@@ -160,7 +161,7 @@ export default function RootLayout({
 
           {/* Footer with legal link */}
           <footer
-            className="relative z-10 flex items-center justify-center gap-4 py-6 text-center text-sm"
+            className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-6 text-center text-sm"
             style={{ color: "var(--text-secondary)" }}
           >
             <Link
@@ -178,6 +179,33 @@ export default function RootLayout({
             >
               GitHub
             </a>
+            <span style={{ color: "var(--text-tertiary)" }}>•</span>
+            {/* A whole address: only the public site serves the French page */}
+            <a
+              href="https://csv-ai-analyzer.maxgfr.fr/fr/"
+              hrefLang="fr"
+              lang="fr"
+              className="transition-colors hover:text-violet-400"
+            >
+              Français
+            </a>
+            <span style={{ color: "var(--text-tertiary)" }}>•</span>
+            <span>
+              Related:{" "}
+              <a
+                href="https://db-schema-viewer.maxgfr.fr/"
+                className="transition-colors hover:text-violet-400"
+              >
+                DB Schema Viewer
+              </a>
+              ,{" "}
+              <a
+                href="https://regressio.maxgfr.fr/"
+                className="transition-colors hover:text-violet-400"
+              >
+                Regressio
+              </a>
+            </span>
           </footer>
         </ThemeProvider>
       </body>
