@@ -6,9 +6,11 @@ import {
   apiSettingsStorage,
   clearApiSettings,
   loadApiSettings,
+  loadSendChatRows,
   onSettingsClearedElsewhere,
   resetSettingsCacheForTests,
   saveApiSettings,
+  saveSendChatRows,
   wereSettingsKept,
   type StoredSettings,
 } from "./storage";
@@ -237,6 +239,24 @@ describe("settings cleared in another tab", () => {
     stop();
     change("csv-ai-analyzer:settings", null);
     expect(cleared).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the choice to send rows with a question", () => {
+  it("follows what another tab chose last", () => {
+    saveSendChatRows(false);
+    saveSendChatRows(true);
+    expect(loadSendChatRows()).toBe(true);
+    localStorage.setItem("csv-ai-analyzer:chat-rows", "0");
+    expect(loadSendChatRows()).toBe(false);
+  });
+
+  it("lasts for the page when the browser refuses to keep it", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Full", "QuotaExceededError");
+    });
+    saveSendChatRows(false);
+    expect(loadSendChatRows()).toBe(false);
   });
 });
 

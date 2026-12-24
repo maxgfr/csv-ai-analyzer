@@ -110,6 +110,7 @@ let sendChatRows: boolean | null = null;
 
 /** Whether chat questions carry rows of the file (they do by default). */
 export const loadSendChatRows = (): boolean => {
+  // What another tab chose since counts, unless this choice was never stored
   if (sendChatRows !== null) return sendChatRows;
   try {
     return localStorage.getItem(SEND_ROWS_KEY) !== "0";
@@ -119,12 +120,13 @@ export const loadSendChatRows = (): boolean => {
 };
 
 export const saveSendChatRows = (send: boolean): void => {
-  sendChatRows = send;
   try {
     if (send) localStorage.removeItem(SEND_ROWS_KEY);
     else localStorage.setItem(SEND_ROWS_KEY, "0");
+    sendChatRows = null;
   } catch {
     // Storage is blocked or full: the choice lasts until the page is closed
+    sendChatRows = send;
   }
 };
 
