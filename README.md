@@ -1,73 +1,113 @@
-# 📊 CSV AI Analyzer
+<div align="center">
 
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://csv-ai-analyzer.maxgfr.fr/)
-[![Next.js](https://img.shields.io/badge/Next.js-black.svg)](https://nextjs.org/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-38bdf8.svg)](https://tailwindcss.com/)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](https://www.docker.com/)
-[![npm](https://img.shields.io/npm/v/csv-charts-ai.svg)](https://www.npmjs.com/package/csv-charts-ai)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+<img width="110" src="public/icon.svg" alt="CSV AI Analyzer icon">
 
-> 🚀 **[Try it live →](https://csv-ai-analyzer.maxgfr.fr/)**
+# CSV AI Analyzer
 
-App preview:
+Ask questions about a CSV or Excel file and chart it.
 
-![CSV AI Analyzer preview](.github/assets/app.gif)
+[![Release](https://img.shields.io/github/v/release/maxgfr/csv-ai-analyzer?style=flat&color=6d28d9&labelColor=2e1065)](https://github.com/maxgfr/csv-ai-analyzer/releases)
+[![npm](https://img.shields.io/npm/v/csv-charts-ai.svg?style=flat&color=6d28d9&labelColor=2e1065&label=csv-charts-ai)](https://www.npmjs.com/package/csv-charts-ai)
+[![Next.js](https://img.shields.io/badge/Next.js-16-6d28d9?style=flat&labelColor=2e1065&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-6d28d9?style=flat&labelColor=2e1065&logo=docker&logoColor=white)](#run-it-yourself)
+[![MIT](https://img.shields.io/badge/license-MIT-6d28d9?style=flat&labelColor=2e1065)](LICENSE)
 
-A modern, elegant application to analyze your CSV and Excel (.xlsx) files with Artificial Intelligence using multiple AI providers (OpenAI, Anthropic, Google, Mistral, and more). **Privacy-first**: the app does not store your data. Use a self-hosted/custom endpoint to keep processing entirely local; otherwise API calls go to the selected provider. **Self-hostable** with Docker.
+<a href="https://csv-ai-analyzer.maxgfr.fr/"><img height="58" src=".github/assets/open-app.png" alt="Open the app"></a>
 
-## ✨ Features
+[What it does](#what-it-does) | [AI providers](#ai-providers) | [Privacy](#privacy) | [Run it yourself](#run-it-yourself) | [Library](#the-csv-charts-ai-library) | [Limits](#good-to-know)
 
-### 📁 File Upload & Parsing
-- **Drag & Drop** or file selection — supports **CSV** and **Excel (.xlsx)** files
-- **Automatic detection** of delimiters (comma, semicolon, tab) for CSV files
-- **Configurable settings**: delimiter, header row, encoding
-- **Type inference** for columns (text, number, date)
+<img width="860" src=".github/assets/app.gif" alt="Loading a sample file, finding anomalies and creating charts">
 
-### 📋 Data Visualization
-- **Interactive table** with sorting and pagination
-- **Data preview** with automatic formatting
-- **Smooth navigation** for large datasets
+</div>
 
-### 🤖 AI-Powered Analysis
-- **Multiple AI providers**: OpenAI, Anthropic Claude, Google Gemini, Mistral, and more
-- **Custom endpoint support**: Connect to Ollama, LM Studio, vLLM, or any OpenAI-compatible API
-- **Intelligent analysis** of your data with AI-generated insights
-- **Markdown rendering**: AI responses rendered with full Markdown support (headings, lists, tables, syntax-highlighted code blocks)
-- **Streaming with Markdown**: Real-time streaming responses are rendered progressively as formatted Markdown
-- **Smart chart suggestions** tailored to your dataset
-- **Chart types**: Bar, Line, Pie, Scatter, Area
+It opens CSV and Excel (`.xlsx`) files in your browser, finds anomalies, draws charts and answers questions about the data. You bring your own AI provider, a cloud one or a local model. The app itself has no server that stores your data.
 
-### 🔒 Privacy
-- **Local or direct-to-provider**: the app does not store your data. Processing can happen in your browser when using a self-hosted/custom endpoint; otherwise API calls go directly to the chosen AI provider.
-- **API keys stored locally and encrypted** in your browser (XChaCha20-Poly1305 under a random 256-bit key, via [pqbox](https://github.com/maxgfr/pqbox)), never in clear text
-- **No tracking** or third-party cookies
+## What it does
 
-### 🐳 Self-Hostable
-- **Docker ready**: Deploy in seconds with a single command
-- **Custom AI endpoints**: Use your own LLM server (Ollama, LM Studio, vLLM, etc.)
-- **Full control**: Host on your own infrastructure
+| Part | What you can do |
+|---|---|
+| Import | Detects the delimiter (comma, semicolon, tab), encoding and column types. The first 20 rows are shown before you confirm, and Excel files let you choose the sheet |
+| Table | Sort, search and page through the data, transform it, or compare two files |
+| Quality check | Counts missing values, wrong types and repeated rows, without AI |
+| Analysis | Summary, anomalies and answers to your own questions, streamed as formatted text |
+| Charts | Bar, line, pie, scatter and area, suggested by the AI or made by hand without an API key |
 
-## 🚀 Installation
+**Run Complete Analysis** starts the summary, the anomaly search and the chart suggestions together. You can stop it at any time, finished parts stay, and failed parts can be retried one by one.
 
-### Option 1: Local Development
+## AI providers
+
+Open the settings, choose OpenAI, Anthropic, Google, Mistral or another provider and enter your API key. The list of models is loaded live from [models.dev](https://models.dev) and OpenRouter.
+
+For a local model, turn on **Use Custom Endpoint** and enter the address and the model name. Most local servers need no key, but they must allow requests from the app (CORS).
+
+| Server | Base URL | Model, for example |
+|---|---|---|
+| Ollama | `http://localhost:11434/v1` | `llama3.2`, `mistral`, `codellama` |
+| LM Studio | `http://localhost:1234/v1` | Name shown in LM Studio |
+| vLLM | `http://localhost:8000/v1` | The model you loaded |
+| OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o`, `anthropic/claude-3` |
+
+## Privacy
+
+```mermaid
+flowchart LR
+    F[CSV or Excel file] --> B[Your browser<br>parsing, table, charts,<br>quality check]
+    B -- only for AI features --> P[Provider you chose]
+    B -. or .-> L[Your local model]
+```
+
+- The app does not store your data, and there is no tracking and no third-party cookie
+- AI requests go straight from your browser to the provider you chose. With a local model, your data stays on your own network
+- The API key is stored encrypted in your browser
+
+<details>
+<summary>How the API key is encrypted</summary>
+
+The app does no cryptography of its own. The key is encrypted by [llm-connect](https://github.com/maxgfr/llm-models/tree/main/packages/llm-connect)'s `secureStorage` with [pqbox](https://github.com/maxgfr/pqbox): XChaCha20-Poly1305 under a random 256-bit key kept in IndexedDB, a fresh nonce on every save, the record bound to its name (`llm-connect/v3/sealed-value`) and prefixed with a format version byte. A key saved by an earlier version is not read: the settings ask for it again.
+
+The encryption key sits next to the ciphertext, so script running in the page could decrypt it. The Content-Security-Policy is what keeps foreign script out. pqbox runs as WebAssembly, hence `'wasm-unsafe-eval'` in that policy.
+
+What stays outside pqbox:
+
+- TLS: requests to the AI providers and to the model catalog use the browser's HTTPS.
+- Provider authentication: the API key travels in the provider's own header, as its API defines.
+- `crypto.randomUUID()` names manual charts: an identifier, not a secret.
+
+</details>
+
+## Run it yourself
+
+With Docker:
 
 ```bash
-# Clone the repo
 git clone https://github.com/maxgfr/csv-ai-analyzer.git
 cd csv-ai-analyzer
+docker compose up -d
+```
 
-# Install dependencies
+For development, with [pnpm](https://pnpm.io):
+
+```bash
 pnpm install
-
-# Run in development
 pnpm dev
 ```
 
-The application will be accessible at [http://localhost:3000](http://localhost:3000)
+Both run on [http://localhost:3000](http://localhost:3000).
 
-### The models catalog
+<details>
+<summary>Docker without Compose</summary>
 
-The settings build the catalog in the browser when they open, from [models.dev](https://models.dev) and OpenRouter: the providers the app can call and their non-deprecated models, with a recommended model per provider ([`llm-models`](https://www.npmjs.com/package/llm-models), loaded on demand by llm-connect's `liveCatalog`). Nothing to commit or schedule.
+```bash
+docker build -t csv-ai-analyzer .
+docker run -p 3000:3000 csv-ai-analyzer
+```
+
+</details>
+
+<details>
+<summary>The models catalog</summary>
+
+The settings build the catalog in the browser when they open: the providers the app can call and their non-deprecated models, with a recommended model per provider ([`llm-models`](https://www.npmjs.com/package/llm-models), loaded on demand by llm-connect's `liveCatalog`). Nothing to commit or schedule.
 
 `public/models.json` is the offline fallback. It is not committed: `pnpm build` writes it first (`prebuild`), and a failure there does not stop the build. To write it by hand:
 
@@ -75,106 +115,45 @@ The settings build the catalog in the browser when they open, from [models.dev](
 pnpm run fetch-models
 ```
 
-### Option 2: Docker (Self-Hosting)
+</details>
+
+<details>
+<summary>Tests and checks</summary>
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test:all
+pnpm typecheck
+pnpm lint
+pnpm exec playwright install chromium
+pnpm test:e2e
+pnpm build
+pnpm benchmark
+```
+
+Development, production build and application tests build the workspace library automatically. Browser tests cover desktop and mobile layouts and use simulated AI responses, without credentials or billable requests. See [the verification report](docs/verification-2026-09-08.md) for measured results and compatibility notes.
+
+</details>
+
+## The csv-charts-ai library
+
+The core of the app is on npm as [`csv-charts-ai`](https://www.npmjs.com/package/csv-charts-ai), for React apps, Node.js scripts, APIs and command line tools.
 
 ```bash
-# Build the Docker image
-docker build -t csv-ai-analyzer .
-
-# Run the container
-docker run -p 3000:3000 csv-ai-analyzer
+pnpm add csv-charts-ai @ai-sdk/openai
 ```
-
-Or use Docker Compose:
-
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  csv-ai-analyzer:
-    build: .
-    ports:
-      - "3000:3000"
-    restart: unless-stopped
-```
-
-```bash
-docker compose up -d
-```
-
-The application will be accessible at [http://localhost:3000](http://localhost:3000)
-
-Or use the **[live version](https://csv-ai-analyzer.maxgfr.fr/)** directly!
-
-## 🎮 Usage
-
-### 1. Upload a File
-
-Drag and drop your CSV or Excel (.xlsx) file, or click to select a file.
-
-### 2. Configure Parsing (Optional)
-
-If automatic detection doesn't work perfectly, adjust the settings:
-
-- Custom delimiter
-- Header row choice
-- File encoding
-
-### 3. Configure your AI Provider
-
-Click the ⚙️ icon to configure your AI provider:
-
-- **Choose a provider**: OpenAI, Anthropic, Google, Mistral, or others
-- **Enter your API key**: Each provider has its own API key format
-- **Custom Endpoint**: Enable "Use Custom Endpoint" to connect to local/self-hosted OpenAI-compatible APIs (Ollama, LM Studio, vLLM, etc.)
-
-#### Using Custom Endpoints (Ollama, LM Studio, vLLM, etc.)
-
-1. Toggle "Use Custom Endpoint" in settings
-2. Enter your API Base URL (e.g., `http://localhost:11434/v1` for Ollama)
-3. Enter your model name (e.g., `llama3.2`, `mistral`, `codellama`)
-4. API key is optional for most local servers
-
-**Example configurations:**
-
-| Provider | Base URL | Model Examples |
-|----------|----------|----------------|
-| Ollama | `http://localhost:11434/v1` | `llama3.2`, `mistral`, `codellama` |
-| LM Studio | `http://localhost:1234/v1` | Model name from LM Studio |
-| vLLM | `http://localhost:8000/v1` | Your loaded model name |
-| OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o`, `anthropic/claude-3` |
-
-### 4. Analysis & Charts
-
-Click "Run Complete Analysis" and the AI will analyze your data, detect anomalies, and suggest relevant visualizations.
-
-## 📦 `csv-charts-ai` — Standalone Library
-
-The core of this project is published as a standalone npm package [`csv-charts-ai`](https://www.npmjs.com/package/csv-charts-ai) — a full-featured library for AI-powered CSV analysis, chart generation, and interactive visualization. It works with **any LLM provider** (OpenAI, Anthropic, Google, Mistral, Ollama, or any OpenAI-compatible endpoint).
-
-Use it in React apps, Node.js scripts, APIs, or CLI tools.
-
-### Installation
-
-```bash
-pnpm add csv-charts-ai
-```
-
-Core utilities are bundled. AI providers are **pluggable** — install only the ones you need (`@ai-sdk/openai`, `@ai-sdk/anthropic`, etc.). **Optional peer dependencies** (for React chart components only): `react`, `recharts`.
-
-### Quick Start — Full AI Analysis
 
 ```ts
 import { registerProvider, fromSDK, parseCSV, analyzeData } from "csv-charts-ai";
 import { createOpenAI } from "@ai-sdk/openai";
 
-// 1. Register your AI provider(s) — once, at app startup
+// once, at app startup
 registerProvider("openai", fromSDK(createOpenAI));
 
-// 2. Parse any CSV string (auto-detects delimiter, infers types)
+// detects the delimiter and the column types
 const data = parseCSV(csvString);
 
-// 3. Run full analysis: summary + anomalies + charts in parallel
+// summary, anomalies and charts in parallel
 const result = await analyzeData({
   model: { apiKey: "sk-...", model: "gpt-4o" },
   data,
@@ -185,23 +164,22 @@ console.log(`Found ${result.anomalies.length} anomalies`);
 console.log(`Generated ${result.charts.length} chart suggestions`);
 ```
 
-### React Components
-
-Chart components live in a separate entry point (`csv-charts-ai/charts`) so the core stays React-free:
+The React charts have their own entry point, so the core stays free of React. They need `react` and `recharts`:
 
 ```tsx
 import { ChartDisplay, defaultDarkTheme } from "csv-charts-ai/charts";
 
-// Display AI-generated charts with interactive toolbar (zoom, sort, trendline, export)
+// with a toolbar for zoom, sorting, trendline and export
 <ChartDisplay data={data} charts={charts} theme={defaultDarkTheme} />
 
-// Unstyled mode — strip all Tailwind classes and style it yourself
+// without the Tailwind classes, to style it yourself
 <ChartDisplay data={data} charts={charts} unstyled className="my-charts" />
 ```
 
-### Multi-Provider Support
+<details>
+<summary>More than one provider</summary>
 
-Register only the providers you use, then pass config objects or `LanguageModel` instances:
+Install only the providers you use (`@ai-sdk/openai`, `@ai-sdk/anthropic` and so on), then pass config objects or `LanguageModel` instances:
 
 ```ts
 import { registerProvider, fromSDK } from "csv-charts-ai";
@@ -225,159 +203,85 @@ const anthropic = createAnthropic({ apiKey: "sk-ant-..." });
 suggestCharts({ model: anthropic("claude-sonnet-4-20250514"), data });
 ```
 
-### AI Functions Reference
+</details>
 
-| Function | Description |
-|----------|-------------|
-| `analyzeData()` | Full pipeline: summary + anomalies + charts in parallel |
-| `suggestCharts()` | Generate 2–4 chart suggestions from data |
-| `suggestCustomChart()` | Generate a single chart from a text prompt |
+<details>
+<summary>All functions and components</summary>
+
+| AI function | Description |
+|---|---|
+| `analyzeData()` | Summary, anomalies and charts in parallel |
+| `suggestCharts()` | 2 to 4 chart suggestions from the data |
+| `suggestCustomChart()` | One chart from a text prompt |
 | `repairChart()` | Fix a chart config that failed to render |
-| `summarizeData()` | AI-generated data summary with key insights |
-| `detectAnomalies()` | Find outliers, missing values, type mismatches |
-| `askAboutData()` | Ask natural-language questions about data |
-| `streamAskAboutData()` | Streaming version with `onChunk` callback |
-| `suggestQuestions()` | Suggest interesting questions to ask about the data |
+| `summarizeData()` | Data summary with key insights |
+| `detectAnomalies()` | Outliers, missing values, type mismatches |
+| `askAboutData()` | Questions about the data in natural language |
+| `streamAskAboutData()` | Streaming version with an `onChunk` callback |
+| `suggestQuestions()` | Questions worth asking about the data |
 
-### React Components Reference (`csv-charts-ai/charts`)
-
-| Component | Description |
-|-----------|-------------|
-| `ChartDisplay` | Multi-chart container with optional card wrapper and theme |
-| `SingleChart` | Individual chart with toolbar (sort, zoom, trendline, CSV/PNG export) |
-| `ChartToolbar` | Standalone toolbar component |
-| `ChartThemeProvider` | React context for chart theming |
-| `ChartIconProvider` | React context for pluggable icons (default: built-in SVGs) |
+| Component (`csv-charts-ai/charts`) | Description |
+|---|---|
+| `ChartDisplay` | Several charts with optional card wrapper and theme |
+| `SingleChart` | One chart with toolbar (sort, zoom, trendline, CSV/PNG export) |
+| `ChartToolbar` | The toolbar alone |
+| `ChartThemeProvider` | React context for the theme |
+| `ChartIconProvider` | React context for your own icons (default: built-in SVGs) |
 | `defaultDarkTheme` / `defaultLightTheme` | Built-in themes |
 
-### Utilities Reference
-
 | Utility | Description |
-|---------|-------------|
-| `parseCSV(csv, options?)` | Parse CSV string into `TabularData` with auto-delimiter detection |
-| `parseXLSX(file, options?)` | Parse XLSX file into `TabularData` (browser) |
-| `computeDiff(dataA, dataB, options)` | Compare two datasets (index, key, or content matching) |
-| `generateDataSummary(data)` | Detailed human-readable data summary |
-| `registerProvider()` / `fromSDK()` | Register AI providers (pluggable) |
-| `createModel()` / `createAppModel()` | Create a `LanguageModel` from config |
+|---|---|
+| `parseCSV(csv, options?)` | CSV string to `TabularData`, detects the delimiter |
+| `parseXLSX(file, options?)` | XLSX file to `TabularData` (browser) |
+| `computeDiff(dataA, dataB, options)` | Compare two datasets by index, key or content |
+| `generateDataSummary(data)` | Detailed summary in plain text |
+| `registerProvider()` / `fromSDK()` | Register AI providers |
+| `createModel()` / `createAppModel()` | Create a `LanguageModel` from a config |
 | `processChartData()` | Process and aggregate chart data |
-| `COLORS` | Default 8-color palette |
+| `COLORS` | Default palette with 8 colors |
 
-Chart types: `bar`, `line`, `area`, `scatter`, `pie`. Aggregations: `sum`, `avg`, `count`, `min`, `max`, `none`. Multi-series supported via `groupBy`.
+Chart types: `bar`, `line`, `area`, `scatter`, `pie`. Aggregations: `sum`, `avg`, `count`, `min`, `max`, `none`. Several series with `groupBy`.
 
-See the full documentation with all options and examples in [`packages/csv-charts-ai/README.md`](packages/csv-charts-ai/README.md).
+</details>
 
-## Cryptography
+The full documentation with all options is in [`packages/csv-charts-ai`](packages/csv-charts-ai/README.md).
 
-The app does no cryptography of its own. The one secret it stores, the AI provider's API key, is
-encrypted by [llm-connect](https://github.com/maxgfr/llm-models/tree/main/packages/llm-connect)'s
-`secureStorage` with [pqbox](https://github.com/maxgfr/pqbox): XChaCha20-Poly1305 under a random
-256-bit key kept in IndexedDB, a fresh nonce on every save, the record bound to its name
-(`llm-connect/v3/sealed-value`) and prefixed with a format version byte. A key saved by an earlier
-version is not read: the settings ask for it again. The encryption key sits next to the
-ciphertext, so script running in the page could decrypt it; the Content-Security-Policy is what
-keeps foreign script out. pqbox runs as WebAssembly, hence `'wasm-unsafe-eval'` in that policy.
+## Good to know
 
-What stays outside pqbox:
+- **Large files:** import, quality checks and comparisons run in Web Workers, table operations from 10,000 rows. Tested with 100,000 rows, very wide files need more browser memory
+- **Numbers:** `1,234.50`, `1 234.50` and `12,50` are understood. A comma followed by exactly three digits counts as a thousands separator
+- **Dates:** ambiguous local dates are read as day/month/year, Excel dates become ISO strings
+- **Search:** it only filters the preview, exports and AI analyses always use the complete data
+- **Z.ai:** its public API rejected requests from the browser (2026-09-08), so it needs a relay that you host yourself
 
-- **TLS**: requests to the AI providers and to the model catalog use the browser's HTTPS.
-- **Provider authentication**: the API key travels in the provider's own header, as its API defines.
-- **`crypto.randomUUID()`** names manual charts: an identifier, not a secret.
+<details>
+<summary>More about import and analysis</summary>
 
-## 🛠️ Tech Stack
+- The original file stays in memory, so **Reimport with different settings** can read it again. That resets transforms, comparison, charts and AI results.
+- Extra cells in a CSV are kept under generated headers, and irregular row widths and renamed headers are reported.
+- Types are inferred from up to 1,000 rows, quality checks scan the whole file.
+- **Manual column selection** makes charts without an API key and accepts complete finite numbers only. Normalize ambiguous input before the analysis.
+- Stopping cancels running requests and retry delays. Changing the data invalidates dependent results, and late answers cannot end up in the new analysis.
+- Custom endpoints that are compatible with OpenAI use Chat Completions.
+- Catalog providers that use `@ai-sdk/openai-compatible`, including Z.ai/GLM and Zhipu, use their catalog API URL and Chat Completions. Structured analyses send the expected schema as instructions with JSON-object mode and check the returned JSON locally. A missing catalog API URL gives a configuration error.
+- Network errors cannot tell whether an API key is valid.
 
-| Technology | Usage |
-|-------------|-------|
-| **Next.js** | React Framework with App Router |
-| **TailwindCSS** | Styling and design system |
-| **PapaParse** | Client-side CSV parsing |
-| **read-excel-file** | Lightweight XLSX parsing (~35 KB) |
-| **Recharts** | React charting library |
-| **react-markdown** | Markdown rendering for AI responses |
-| **rehype-highlight** | Syntax highlighting in code blocks |
-| **Lucide React** | Modern icons |
-| **llm-connect** | AI settings: provider catalog, connection test, API key encrypted at rest |
-| **pqbox** | Cryptography (through llm-connect): XChaCha20-Poly1305 for the stored API key |
-| **tsup** | Package bundling for `csv-charts-ai` |
-| **semantic-release** | Automated npm publishing via CI |
+</details>
 
-## 📁 Project Structure
+## Project structure
 
-```
-csv-ai-analyzer/
-├── src/                          # Next.js application
-│   ├── app/_components/          # React components
-│   ├── lib/                      # Services, parsers, stores
-│   └── styles/                   # Global CSS
-├── packages/
-│   └── csv-charts-ai/            # csv-charts-ai npm package
-│       ├── src/                   # Package source (ChartDisplay, SingleChart, etc.)
-│       ├── dist/                  # Built output (ESM + .d.ts)
-│       └── package.json
-├── pnpm-workspace.yaml           # Monorepo workspace config
-└── package.json                  # Root app
-```
+| Folder | Content |
+|---|---|
+| `src/app/_components/` | React components of the app |
+| `src/lib/` | Services, parsers, storage and Web Worker |
+| `packages/csv-charts-ai/` | The npm package |
+| `e2e/` | Browser tests |
+| `docs/` | Verification report |
 
-## 📝 License
+Built with [Next.js](https://nextjs.org/), [TailwindCSS](https://tailwindcss.com/), PapaParse, read-excel-file, Recharts, react-markdown, rehype-highlight, Lucide, llm-connect and pqbox. The library is bundled with tsup and published by semantic-release.
 
-MIT - Use as you wish!
+<div align="center"><sub>
 
-## Data exploration and reliability
+[MIT License](LICENSE) | [Changelog](CHANGELOG.md) | [Issues](https://github.com/maxgfr/csv-ai-analyzer/issues)
 
-Imports now show the first 20 rows before confirmation. Choose a CSV delimiter,
-encoding and header mode, or select an Excel sheet. The original file stays in
-memory so **Reimport with different settings** can re-read it; reimport resets
-transforms, comparison, charts and AI results. CSV imports preserve extra cells
-using generated headers and report irregular row widths and renamed headers.
-
-The table previews the transformed data. **Search visible columns** searches all
-its rows before pagination and only changes the preview; exports and AI analyses
-continue to use the complete transformed dataset. **Local data quality** counts
-missing values, inferred-type mismatches and repeated rows without contacting AI.
-Types are inferred from up to 1,000 rows; quality checks scan the full dataset.
-
-**Manual column selection** creates charts without an API key. Numeric operations
-accept complete finite numbers, grouped thousands (`1,234.50`, `1 234.50`) and
-decimal commas (`12,50`). A comma followed by exactly three digits is interpreted
-as a thousands separator. Ambiguous local dates use day/month/year; Excel dates
-are converted to ISO strings. Normalize ambiguous input before analysis.
-
-Stop controls cancel active AI requests and retry delays. Changing the dataset
-invalidates dependent results, and late responses cannot populate the new
-analysis. Completed parts of a cancelled analysis remain available. Failed parts
-can be retried individually. Custom OpenAI-compatible endpoints use Chat
-Completions; configuring a local endpoint still requires that server's CORS policy
-to allow this application.
-
-Catalog providers using `@ai-sdk/openai-compatible`, including Z.ai/GLM and
-Zhipu, use their catalog API URL and Chat Completions. Structured analyses send
-the expected schema as instructions with JSON-object mode, then validate the
-returned JSON locally. A missing catalog API URL produces a configuration error.
-Z.ai's public API was observed rejecting browser preflight requests from GitHub
-Pages (2026-09-08). Its catalog entry therefore warns that a server relay is
-required. The relay must be hosted separately and controlled by the user; this
-static application does not include a hosted relay. Network errors cannot
-determine whether an API key is valid.
-
-Import, quality checks and comparisons run in Web Workers. Table operations and
-transforms use workers from 10,000 rows. The tested large-file scenario contains
-100,000 rows; very wide files still require proportionally more browser memory.
-
-### Verification
-
-```sh
-pnpm install --frozen-lockfile
-pnpm test:all
-pnpm typecheck
-pnpm lint
-pnpm exec playwright install chromium
-pnpm test:e2e
-pnpm build
-pnpm benchmark
-```
-
-Development, production build and application tests build the workspace library
-automatically. Browser tests cover desktop and mobile layouts and use simulated
-AI responses, without credentials or billable requests. See
-[the verification report](docs/verification-2026-09-08.md) for measured results and
-compatibility notes.
+</sub></div>
