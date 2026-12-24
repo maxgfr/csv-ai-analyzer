@@ -4,6 +4,7 @@ import {
   parseDateValue,
   parseNumericValue,
   roundSignificant,
+  RunningSum,
   sampleEvenly,
 } from "./values";
 import type {
@@ -29,14 +30,14 @@ export const MAX_SERIES = 8;
 export const OTHER_LABEL = "Other";
 
 interface Stats {
-  sum: number;
+  sum: RunningSum;
   count: number;
   min: number;
   max: number;
 }
 
 const newStats = (): Stats => ({
-  sum: 0,
+  sum: new RunningSum(),
   count: 0,
   min: Infinity,
   max: -Infinity,
@@ -45,7 +46,7 @@ const newStats = (): Stats => ({
 function accumulate(stats: Stats, value: number | null) {
   stats.count++;
   if (value === null) return;
-  stats.sum += value;
+  stats.sum.add(value);
   if (value < stats.min) stats.min = value;
   if (value > stats.max) stats.max = value;
 }
@@ -54,7 +55,9 @@ function accumulate(stats: Stats, value: number | null) {
 function aggregate(stats: Stats, aggregation: ChartConfig["aggregation"]) {
   switch (aggregation) {
     case "avg":
-      return stats.count > 0 ? roundSignificant(stats.sum / stats.count) : 0;
+      return stats.count > 0
+        ? roundSignificant(stats.sum.value / stats.count)
+        : 0;
     case "count":
       return stats.count;
     case "min":
@@ -66,7 +69,7 @@ function aggregate(stats: Stats, aggregation: ChartConfig["aggregation"]) {
         ? 0
         : roundSignificant(stats.max, EXACT_DIGITS);
     default:
-      return roundSignificant(stats.sum, EXACT_DIGITS);
+      return roundSignificant(stats.sum.value, EXACT_DIGITS);
   }
 }
 

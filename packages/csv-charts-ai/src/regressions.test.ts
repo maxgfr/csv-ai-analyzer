@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { computeDiff } from "./csv-diff";
+import { generateDataSummary } from "./ai";
 import { processChartData } from "./processChartData";
 import type { TabularData, ChartConfig } from "./types";
 import {
@@ -182,6 +183,21 @@ describe("number and date parsing", () => {
           aggregation,
         }).map((point) => point.day),
       ).toEqual(["01/02/2024", "02/01/2024"]);
+  });
+
+  it("adds up many amounts without gaining a cent", () => {
+    const amounts = data(
+      Array.from({ length: 100_000 }, () => ["a", "123456.78"]),
+    );
+    expect(
+      processChartData(amounts, { ...chart, aggregation: "sum" })[0]?.value,
+    ).toBe(12_345_678_000);
+    const summary = generateDataSummary({
+      ...amounts,
+      rows: [...amounts.rows, ["b", "1"]],
+    });
+    expect(summary).toContain("sum=12345678001,");
+    expect(summary).toContain("a=12345678000 (100000 rows)");
   });
 
   it("infers the type from values spread over the whole column", () => {

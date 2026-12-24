@@ -4,6 +4,7 @@ import {
   parseDateValue,
   parseNumericValue,
   roundSignificant,
+  RunningSum,
 } from "./values";
 import { generateObject, type LanguageModel } from "ai";
 import { z } from "zod";
@@ -318,17 +319,18 @@ export function generateDataSummary(data: TabularData): string {
     if (col.type === "number") {
       let count = 0,
         min = Infinity,
-        max = -Infinity,
-        sum = 0;
+        max = -Infinity;
+      const total = new RunningSum();
       for (const row of data.rows) {
         const value = parseNumericValue(row[col.index] ?? "");
         if (value === null) continue;
         count++;
-        sum += value;
+        total.add(value);
         if (value < min) min = value;
         if (value > max) max = value;
       }
       if (count > 0) {
+        const sum = total.value;
         const avg = sum / count;
         summary.push(
           `- ${col.name} (number): min=${roundSignificant(min, EXACT_DIGITS)}, max=${roundSignificant(max, EXACT_DIGITS)}, avg=${roundSignificant(avg)}, sum=${roundSignificant(sum, EXACT_DIGITS)}, ${count} values`,
@@ -410,18 +412,18 @@ function dateRange(data: TabularData, column: TabularData["columns"][number]) {
 
 function formatTotals(
   title: string,
-  totals: Map<string, { sum: number; count: number }>,
+  totals: Map<string, { sum: RunningSum; count: number }>,
   byKey = false,
 ): string {
   const entries = [...totals.entries()].sort((a, b) =>
-    byKey ? a[0].localeCompare(b[0]) : b[1].sum - a[1].sum,
+    byKey ? a[0].localeCompare(b[0]) : b[1].sum.value - a[1].sum.value,
   );
   const shown = byKey ? entries : entries.slice(0, SHOWN_GROUPS);
   const rest = entries.length - shown.length;
   return `- ${title}: ${shown
     .map(
       ([key, t]) =>
-        `${clipCell(key, 60)}=${roundSignificant(t.sum, EXACT_DIGITS)} (${t.count} rows)`,
+        `${clipCell(key, 60)}=${roundSignificant(t.sum.value, EXACT_DIGITS)} (${t.count} rows)`,
     )
     .join("; ")}${rest > 0 ? `; … ${rest} more groups` : ""}`;
 }
@@ -447,14 +449,14 @@ function summarizeGroups(data: TabularData): string[] {
 
   const accumulate = (key: (row: string[]) => string | null) =>
     (numeric.length ? numeric : [null]).map((num) => {
-      const totals = new Map<string, { sum: number; count: number }>();
+      const totals = new Map<string, { sum: RunningSum; count: number }>();
       for (const row of data.rows) {
         const k = key(row);
         if (k === null) continue;
         const value = num ? parseNumericValue(row[num.index] ?? "") : 1;
         if (value === null) continue;
-        const t = totals.get(k) ?? { sum: 0, count: 0 };
-        t.sum += value;
+        const t = totals.get(k) ?? { sum: new RunningSum(), count: 0 };
+        t.sum.add(value);
         t.count++;
         totals.set(k, t);
       }

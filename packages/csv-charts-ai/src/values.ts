@@ -28,6 +28,28 @@ export function parseNumericValue(value: string): number | null {
   return Number.isFinite(result) ? result : null;
 }
 
+/**
+ * A running sum that keeps what each addition rounds away: over many rows, that
+ * is enough to change the cents of a total.
+ */
+export class RunningSum {
+  private sum = 0;
+  private lost = 0;
+
+  add(value: number): void {
+    const next = this.sum + value;
+    this.lost +=
+      Math.abs(this.sum) >= Math.abs(value)
+        ? this.sum - next + value
+        : value - next + this.sum;
+    this.sum = next;
+  }
+
+  get value(): number {
+    return this.sum + this.lost;
+  }
+}
+
 /** Digits kept in sums, minimums and maximums: only floating-point noise goes. */
 export const EXACT_DIGITS = 12;
 
