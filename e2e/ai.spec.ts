@@ -965,3 +965,34 @@ test("a column being hidden is not sent with the suggested questions", async ({
   expect(sent[0]).toContain("person-1");
   expect(sent[0]).not.toContain("hidden-1");
 });
+
+test("an answer stopped by a filter on a large file comes back with an undo", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/mock-ai/v1/**", async (route) => {
+    if (!route.request().postDataJSON().stream)
+      return objectResponse(route, { questions: [] });
+    await held;
+    await route.abort().catch(() => undefined);
+  });
+  await configure(page, largeCSV);
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await page
+    .getByPlaceholder("Ask a question about your data...")
+    .fill("Who has the most?");
+  await page.getByRole("button", { name: "Send question" }).click();
+  await expect(page.getByText("Analyzing...", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByPlaceholder("Value...").fill("person-12");
+  const question = page.getByText("Who has the most?", { exact: true });
+  await expect(page.getByText("AI results set aside")).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove filter 1" }).click();
+  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await expect(question).toBeVisible();
+  release();
+});

@@ -168,12 +168,20 @@ export function AIAnalysis({
   useEffect(() => {
     if (disabled) {
       requests.cancelAll();
+      // Keep the interrupted question, with what was streamed so far
+      const { isLoading, pendingPrompt, streamingResponse } = getChatStore();
+      if (isLoading && pendingPrompt)
+        addMessage({
+          prompt: pendingPrompt,
+          response: streamingResponse,
+          cancelled: true,
+        });
       setIsLoadingSummary(false);
       setIsLoadingAnomalies(false);
       setLoadingCustom(false);
       setStreaming("");
     }
-  }, [disabled, requests, setLoadingCustom, setStreaming]);
+  }, [disabled, requests, addMessage, setLoadingCustom, setStreaming]);
 
   // Auto-scroll to bottom of chat
   useEffect(() => {
