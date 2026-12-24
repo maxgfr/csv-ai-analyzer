@@ -7,8 +7,3 @@ services:
     restart: unless-stopped
     environment:
       - NODE_ENV=production
-      # Pass API keys from host environment
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY:-}
-      - MISTRAL_API_KEY=${MISTRAL_API_KEY:-}
