@@ -18,9 +18,9 @@ label { display: block; margin: 1rem 0; }
 <main>
 <h1>Bring your data here</h1>
 <p>This site moved from <span id="old"></span> to its own address, <span id="new"></span>. A browser keeps the data of each address apart, so what you had there does not show up here by itself.</p>
-<p>This page copies it, inside this browser: nothing is uploaded, and the old copy stays where it is. Close the other tabs of this site first.</p>
-<label id="replace" hidden><input type="checkbox" id="agree"> This address already has data. Replace it with the data of the old address.</label>
-<p><button id="go" type="button">Copy my data</button></p>
+<p>This page copies it, inside this browser: nothing is uploaded, and the old copy stays where it is. Close the other tabs of this site first. Nothing changes here until everything has arrived.</p>
+<label id="replace" hidden><input type="checkbox" id="agree"> This address already has data. Replace it with the data of the old address; what only exists here stays.</label>
+<p><button id="go" type="button" disabled>Copy my data</button></p>
 <p id="status" role="status"></p>
 <p><a href="./">Back to the site</a></p>
 </main>
@@ -39,17 +39,23 @@ $("new").textContent = location.host;
 const settled = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
-  request.onblocked = () => reject(new Error("another tab of this site is open: close it, then try again."));
 });
 const finished = (tx) => new Promise((resolve, reject) => {
   tx.oncomplete = () => resolve();
   tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("the browser refused to write."));
 });
+const root = async () => (await navigator.storage?.getDirectory?.().catch(() => null)) ?? null;
+
+// Where a copy waits until all of it has arrived: a database, and a folder of files. What this address
+// already has is only replaced from there, so an interrupted copy costs nothing, and one interrupted
+// while it is put in place can be finished later.
+const WAITING = "move-copy";
 
 /** Whether this address holds something already: a record, a setting or a file. */
 async function hasData() {
   if (localStorage.length > 0) return true;
   for (const { name } of await indexedDB.databases()) {
+    if (name === WAITING) continue;
     const db = await settled(indexedDB.open(name));
     try {
       for (const store of db.objectStoreNames) {
@@ -57,17 +63,133 @@ async function hasData() {
       }
     } finally { db.close(); }
   }
-  const root = await navigator.storage?.getDirectory?.().catch(() => null);
-  if (root) for await (const _ of root.keys()) return true;
+  const files = await root();
+  if (files) for await (const name of files.keys()) if (name !== WAITING) return true;
   return false;
+}
+/** Looks again each time: another tab may have saved something since. */
+async function allowed() {
+  const free = !(await hasData().catch(() => true));
+  $("replace").hidden = free;
+  return free || $("agree").checked;
+}
+
+let waiting = null;
+const openWaiting = async () => {
+  const request = indexedDB.open(WAITING, 1);
+  request.onupgradeneeded = () => request.result.createObjectStore("steps", { autoIncrement: true });
+  waiting = await settled(request);
+};
+const steps = (mode, options) => waiting.transaction("steps", mode, options).objectStore("steps");
+async function keep(value, key, options) {
+  const store = steps("readwrite", options);
+  store.put(value, key);
+  await finished(store.transaction);
+}
+async function discard() {
+  waiting?.close();
+  waiting = null;
+  await settled(indexedDB.deleteDatabase(WAITING));
+  await (await root())?.removeEntry(WAITING, { recursive: true }).catch(() => {});
+}
+const usage = async () => (await navigator.storage?.estimate?.().catch(() => null)) ?? {};
+
+/** The copy under way, null when there is none. */
+let copy = null;
+async function begin() {
+  if (!(await allowed())) throw new Error("the new address already has data. Tick its box first, then try again.");
+  await discard();
+  const started = { entries: [], database: "", counts: {}, databases: 0, records: 0, files: 0, before: (await usage()).usage ?? 0, bytes: 0 };
+  await openWaiting();
+  copy = started;
+}
+
+/** What each message of the old address does here. The sender waits for the answer to each. */
+const receive = {
+  async database(data) {
+    copy.counts = {};
+    copy.databases++;
+    await keep({ step: "database", data });
+  },
+  async records(data) {
+    copy.counts[data.store] = (copy.counts[data.store] ?? 0) + data.keys.length;
+    copy.records += data.keys.length;
+    await keep({ step: "records", data });
+  },
+  async counted({ store, count, stopped }) {
+    if (stopped) throw new Error(stopped);
+    const here = copy.counts[store] ?? 0;
+    if (here !== count) throw new Error(`"${store}" has ${here} records here and ${count} there.`);
+    await keep({ step: "counted", data: { store, count } });
+  },
+  async file({ path, file }) {
+    const part = String(copy.files++);
+    const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(WAITING, { create: true });
+    await write(dir, part, file);
+    copy.bytes += file.size;
+    await keep({ step: "file", data: { path, part, size: file.size } });
+  },
+  async settings({ entries }) { copy.entries = entries; },
+  async end({ databases, records, files, settings, skipped }) {
+    if (databases !== copy.databases || records !== copy.records || files !== copy.files || settings !== copy.entries.length) {
+      throw new Error("a part of the data did not arrive.");
+    }
+    const left = skipped
+      ? ` ${skipped} records did not come: they hold a file or folder of this device, which only the old address may use. Link it again here, and keep the old copy if you still need what is in them.`
+      : "";
+    if (databases + files + settings === 0) {
+      await discard();
+      return `Nothing was found at the old address in this browser.${left}`;
+    }
+    // Room is needed for a second copy of the records, the files only change place.
+    const { quota, usage: used } = await usage();
+    if (quota && used - copy.before - copy.bytes > quota - used) throw new Error("this browser has not enough room left for this site.");
+    if (!(await allowed())) throw new Error("this address got data in the meantime. Tick the box, then try again.");
+    const done = `Done: ${records} records, ${files} files and ${settings} settings are here now. The old copy was not touched.${left}`;
+    await keep({ entries: copy.entries, done }, "ready", { durability: "strict" });
+    return place();
+  },
+};
+
+async function write(dir, name, file) {
+  const handle = await dir.getFileHandle(name, { create: true });
+  const out = await handle.createWritable();
+  await out.write(file);
+  await out.close();
+  if ((await handle.getFile()).size !== file.size) throw new Error("the browser did not write a whole file.");
+}
+
+/**
+ * The same value, the bytes of its Blobs read. Safari keeps a Blob that goes from one database to another
+ * as a link to the first one: it would be empty once that one is deleted.
+ */
+async function fresh(value, seen = new Set()) {
+  if (value === null || typeof value !== "object" || seen.has(value)) return value;
+  if (value instanceof Blob) {
+    const bytes = await value.arrayBuffer().catch(() => null);
+    if (!bytes) return value; // It was already lost where it is.
+    const { type, name, lastModified } = value;
+    return value instanceof File ? new File([bytes], name, { type, lastModified }) : new Blob([bytes], { type });
+  }
+  seen.add(value);
+  if (value instanceof Map) for (const [key, v] of [...value]) value.set(key, await fresh(v, seen));
+  else if (value instanceof Set) {
+    const all = [...value];
+    value.clear();
+    for (const v of all) value.add(await fresh(v, seen));
+  } else if (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype) {
+    for (const key of Object.keys(value)) value[key] = await fresh(value[key], seen);
+  }
+  return value;
 }
 
 let db = null;
-/** What each message of the old address does here. The sender waits for the answer to each. */
-const steps = {
+/** How each part that waits is put in place. Doing it twice gives the same result. */
+const put = {
   async database({ name, version, stores }) {
     db?.close();
-    await settled(indexedDB.deleteDatabase(name));
+    const old = indexedDB.deleteDatabase(name);
+    old.onblocked = () => say("Close the other tabs of this site: the copy then goes on by itself.");
     const open = indexedDB.open(name, version);
     open.onupgradeneeded = () => {
       for (const s of stores) {
@@ -75,9 +197,11 @@ const steps = {
         for (const i of s.indexes) store.createIndex(i.name, i.keyPath, { unique: i.unique, multiEntry: i.multiEntry });
       }
     };
-    db = await settled(open);
+    [, db] = await Promise.all([settled(old), settled(open)]);
+    say("Everything arrived. Putting it in place… keep this window open.");
   },
   async records({ store, keys, values }) {
+    await fresh(values);
     const tx = db.transaction(store, "readwrite");
     const target = tx.objectStore(store);
     values.forEach((value, i) => (target.keyPath === null ? target.put(value, keys[i]) : target.put(value)));
@@ -87,79 +211,190 @@ const steps = {
     const here = await settled(db.transaction(store).objectStore(store).count());
     if (here !== count) throw new Error(`"${store}" has ${here} records here and ${count} there.`);
   },
-  async file({ path, file }) {
+  async file({ path, part, size }) {
     let dir = await navigator.storage.getDirectory();
+    const parts = await dir.getDirectoryHandle(WAITING);
     const name = path.at(-1);
-    for (const part of path.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
-    const handle = await dir.getFileHandle(name, { create: true });
-    const out = await handle.createWritable();
-    await out.write(file);
-    await out.close();
-  },
-  async settings({ entries }) {
-    for (const [key, value] of entries) localStorage.setItem(key, value);
-  },
-  async end({ databases, records, files, settings, skipped }) {
-    db?.close();
-    db = null;
-    const total = databases + files + settings;
-    say(total === 0
-      ? "Nothing was found at the old address in this browser."
-      : `Done: ${records} records, ${files} files and ${settings} settings are here now. The old copy was not touched.${skipped ? " A folder of this device linked to the app cannot follow: link it again here." : ""}`);
+    for (const folder of path.slice(0, -1)) dir = await dir.getDirectoryHandle(folder, { create: true });
+    const from = await parts.getFileHandle(part).catch(() => null);
+    if (!from) { // In place since the time before.
+      if ((await (await dir.getFileHandle(name)).getFile()).size !== size) throw new Error(`"${name}" is not whole.`);
+      return;
+    }
+    try { await from.move(dir, name); } catch {
+      await write(dir, name, await from.getFile());
+      await parts.removeEntry(part);
+    }
   },
 };
 
+/** All the settings, or none when the browser refuses one. */
+function putSettings(entries) {
+  const before = entries.map(([key]) => [key, localStorage.getItem(key)]);
+  try {
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  } catch (error) {
+    for (const [key] of entries) localStorage.removeItem(key);
+    for (const [key, value] of before) if (value !== null) localStorage.setItem(key, value);
+    throw error;
+  }
+}
+
+/** Replaces what is here with the complete copy that waits. */
+async function place() {
+  say("Everything arrived. Putting it in place… keep this window open.");
+  const { entries, done } = await settled(steps("readonly").get("ready"));
+  putSettings(entries);
+  try {
+    for (const key of await settled(steps("readonly").getAllKeys())) {
+      if (key === "ready") continue;
+      const { step, data } = await settled(steps("readonly").get(key));
+      await put[step](data);
+    }
+  } finally {
+    db?.close();
+    db = null;
+  }
+  await discard();
+  return done;
+}
+
+const FINISH = "Finish the copy";
+const button = (text) => { $("go").textContent = text; $("go").disabled = false; };
+
 let popup = null;
-let hello;
-addEventListener("message", async (event) => {
+let watch;
+/** From the click until the attempt is over: the window of the old address is asked for the data. */
+let asking = false;
+/** Ends an attempt, well or not: the next one asks again. */
+async function over(text) {
+  copy = null;
+  asking = false;
+  $("agree").checked = false;
+  await allowed();
+  say(text);
+}
+async function failed(error) {
+  const reason = `Not finished: ${error?.message ?? error}`;
+  const complete = waiting && await settled(steps("readonly").get("ready")).catch(() => null);
+  if (!complete) await discard().catch(() => {});
+  await over(complete
+    ? `${reason} Everything arrived and is kept here, but it is not all in place. The old copy was not touched.`
+    : `${reason} Nothing changed here, and the old copy was not touched. You can try again.`);
+  button(complete ? FINISH : "Copy my data");
+}
+
+// One thing at a time, in the order it came.
+let queue = Promise.resolve();
+const then = (task) => { queue = queue.then(task).catch(failed); };
+
+let last = -1;
+const answer = (id, error) => popup.postMessage({ app, answer: id, error }, OLD);
+addEventListener("message", (event) => {
   if (event.origin !== OLD || event.source !== popup) return;
   const { step, id, data } = event.data ?? {};
-  if (!Object.hasOwn(steps, step)) return;
-  clearInterval(hello);
-  try {
-    await steps[step](data);
-    popup.postMessage({ app, answer: id }, OLD);
-    if (step === "end") $("go").disabled = false;
-    else say("Copying… keep both windows open.");
-  } catch (error) {
-    popup.postMessage({ app, answer: id, error: String(error?.message ?? error) }, OLD);
-    say(`Not finished: ${error?.message ?? error} The old copy was not touched. You can try again.`);
-    $("replace").hidden = false;
-    $("go").disabled = false;
-  }
+  if (!Object.hasOwn(receive, step)) return;
+  last = id;
+  $("go").disabled = true;
+  then(async () => {
+    try {
+      // The first step of an attempt, also when the other window was reloaded or tries again.
+      if (!copy || id === 0) await begin();
+      if (step !== "end") say("Copying… keep both windows open.");
+      const done = await receive[step](data);
+      if (step === "end") {
+        await over(done);
+        button("Copy my data");
+      }
+      answer(id);
+    } catch (error) {
+      answer(id, String(error?.message ?? error));
+      throw error;
+    }
+  });
 });
 
 // A record this browser cannot carry from one address to another.
 addEventListener("messageerror", (event) => {
   if (event.origin !== OLD || event.source !== popup) return;
-  say("Not finished: a record could not be read here. The old copy was not touched.");
-  $("replace").hidden = false;
-  $("go").disabled = false;
+  answer(++last, "a record could not be read at the new address.");
+  then(() => { throw new Error("a record could not be read here."); });
+});
+
+// This page closed or reloaded: the other one would wait for ever, for this step or the one on its way.
+// "pagehide" is for the browsers without the first event, and is not heard by an old address of before.
+for (const leaving of ["beforeunload", "pagehide"]) addEventListener(leaving, () => {
+  if (copy) for (const id of [last, last + 1]) answer(id, "the window of the new address was closed.");
 });
 
 $("go").addEventListener("click", () => {
   if (!$("replace").hidden && !$("agree").checked) {
-    say("Tick the box first: the data of this address would be replaced.");
-    return;
-  }
-  popup = open(`${OLD}/move/#${app}`, "move", "popup,width=480,height=560");
-  if (!popup) {
-    say("The browser blocked the window of the old address. Allow it, then try again.");
+    say("Tick the box first: data of this address would be replaced.");
     return;
   }
   $("go").disabled = true;
+  if ($("go").textContent === FINISH) {
+    then(async () => {
+      if (!(await allowed())) {
+        say("This address has data: tick the box first.");
+        button(FINISH);
+        return;
+      }
+      // A copy that cannot be put in place must not be in the way of a new one.
+      try { await over(await place()); } catch (error) { await failed(error); }
+      button("Copy my data");
+    });
+    return;
+  }
+  // The query makes a window that is still open start afresh.
+  popup = open(`${OLD}/move/?${Date.now()}#${app}`, "move", "popup,width=480,height=560");
+  if (!popup) {
+    say("The browser blocked the window of the old address. Allow it, then try again.");
+    $("go").disabled = false;
+    return;
+  }
+  popup.focus();
   say("Confirm in the window that opened.");
-  clearInterval(hello);
-  hello = setInterval(() => {
-    if (popup.closed) {
-      clearInterval(hello);
-      $("go").disabled = false;
-      say("The window was closed before the copy started. Nothing changed.");
-    } else popup.postMessage({ app, hello: true }, OLD);
+  last = -1;
+  asking = true;
+  clearInterval(watch);
+  watch = setInterval(() => {
+    if (!popup.closed) {
+      if (asking || copy) popup.postMessage({ app, hello: true, copying: copy !== null }, OLD);
+      return;
+    }
+    clearInterval(watch);
+    then(async () => {
+      if (copy) throw new Error("the window of the old address was closed.");
+      if (!asking) return; // The attempt is over, and said how it went.
+      await over("The window was closed before the copy started. Nothing changed.");
+      button("Copy my data");
+    });
   }, 400);
+  // After the window: a browser only opens one right after the click.
+  then(async () => {
+    if (await allowed()) return;
+    popup.close();
+    await over("This address has data now. Tick the box first: it would be replaced.");
+    button("Copy my data");
+  });
 });
 
-hasData().then((yes) => { $("replace").hidden = !yes; }, () => { $("replace").hidden = false; });
+// One page at a time: a second one waits for the first to be closed.
+let alone = false;
+setTimeout(() => { if (!alone) say("This page is open in another tab. Close that one to copy from here."); }, 1000);
+navigator.locks.request(WAITING, async () => {
+  alone = true;
+  say("");
+  const known = await indexedDB.databases().catch(() => []);
+  if (known.some(({ name }) => name === WAITING)) await openWaiting().catch(() => {});
+  const ready = waiting && await settled(steps("readonly").get("ready")).catch(() => null);
+  if (!ready) await discard().catch(() => {});
+  await allowed();
+  if (ready) say("The last copy arrived but was not all put in place. Finish it here, the old address is not needed for that.");
+  button(ready ? FINISH : "Copy my data");
+  return new Promise(() => {});
+});
 </script>
 </body>
 </html>
