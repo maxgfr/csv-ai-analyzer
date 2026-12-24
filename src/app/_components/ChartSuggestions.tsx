@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useRequestScope } from "~/lib/use-request-scope";
 import { useAIConfig } from "~/lib/use-ai-config";
-import { validateChart } from "~/lib/chart-validation";
+import { NO_USABLE_CHART, validateChart } from "~/lib/chart-validation";
 import { type CSVData, generateDataSummary } from "~/lib/csv-parser";
 import {
   generateChartSuggestions,
@@ -210,6 +210,10 @@ export function ChartSuggestions({
         const hasValidY = data.headers.includes(chart.yAxis);
         return hasValidX && hasValidY;
       });
+
+      // Nothing to replace the charts on screen with: they stay
+      if (validCharts.length === 0 && suggestions.length > 0)
+        throw new Error(NO_USABLE_CHART);
 
       setSuggestions(validCharts);
       // Auto-select all valid charts

@@ -71,6 +71,7 @@ import {
   useChatIsLoading,
 } from "~/lib/chat-store";
 import { Sparkles, Loader2, ArrowLeft, FileDown } from "lucide-react";
+import { NO_USABLE_CHART } from "~/lib/chart-validation";
 import { useRequestScope } from "~/lib/use-request-scope";
 import { useAIConfig } from "~/lib/use-ai-config";
 import type { ImportSource } from "~/lib/data-tasks";
@@ -415,6 +416,9 @@ export default function HomePage() {
     )
       .then((charts) => {
         if (signal.aborted) return null;
+        // Nothing to replace the charts on screen with: they stay
+        if (charts.length === 0 && suggestionsRef.current.length > 0)
+          throw new Error(NO_USABLE_CHART);
         setChartGenerationError(null);
         setAnalysisResults((prev) => ({
           ...prev,

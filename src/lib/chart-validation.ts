@@ -1,5 +1,8 @@
 import type { ChartConfig } from "csv-charts-ai";
 import type { CSVData } from "./csv-parser";
+/** Said when a new generation gives nothing to replace the charts on screen. */
+export const NO_USABLE_CHART =
+  "The AI suggested no chart for the columns of this file. The previous ones were kept.";
 export function validateChart(
   data: CSVData,
   chart: ChartConfig,

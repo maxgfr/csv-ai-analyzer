@@ -996,3 +996,31 @@ test("an answer stopped by a filter on a large file comes back with an undo", as
   await expect(question).toBeVisible();
   release();
 });
+
+test("charts on screen stay when new suggestions are unusable", async ({
+  page,
+}) => {
+  const answers = { charts: [amountByName] };
+  await mockAI(page, answers);
+  await configure(page);
+  const chart = page.getByRole("heading", {
+    level: 3,
+    name: "Amount by name",
+    exact: true,
+  });
+  const run = page.getByRole("button", { name: "Run Complete Analysis" });
+  await run.click();
+  await expect(chart).toBeVisible();
+  await expect(run).toBeEnabled();
+
+  answers.charts = [{ ...amountByName, xColumn: "invented" }];
+  await run.click();
+  await expect(page.getByText("Some analyses failed.")).toBeVisible();
+  await expect(chart).toBeVisible();
+  await page
+    .getByRole("button", { name: /Generate Charts|Regenerate/ })
+    .first()
+    .click();
+  await expect(page.getByText("Generation Failed")).toBeVisible();
+  await expect(chart).toBeVisible();
+});
