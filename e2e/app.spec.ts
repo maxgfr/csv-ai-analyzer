@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { storageDump, useStaticCatalog } from "./storage-dump";
+import { slowWorker, storageDump, useStaticCatalog } from "./storage-dump";
 // The catalog comes from public/models.json unless a test serves models.dev
 test.beforeEach(({ page }) => useStaticCatalog(page));
 const csv = "name,amount,group\nAlice,20,A\nBob,2,B\nAlice,20,A\nEmpty,,B";
@@ -469,4 +469,31 @@ test("transform fields are named and large enough for a phone", async ({
       fields.map((field) => parseFloat(getComputedStyle(field).fontSize)),
     );
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
+});
+
+test("a file read again too late does not replace the one opened since", async ({
+  page,
+}) => {
+  const worker = await slowWorker(page, "import");
+  await importCSV(page);
+  await worker.hold();
+  await page.getByRole("button", { name: "Parser settings" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await worker.pass();
+  await page.getByRole("button", { name: "Load a different file" }).click();
+  await page.getByLabel("Choose CSV or Excel file").setInputFiles({
+    name: "second.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("city\nParis"),
+  });
+  await page.getByRole("button", { name: "Import data", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "second.csv",
+  );
+
+  await worker.release();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "second.csv",
+  );
 });

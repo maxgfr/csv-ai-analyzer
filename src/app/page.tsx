@@ -261,6 +261,7 @@ export default function HomePage() {
   });
 
   const handleClearFile = () => {
+    rereadRef.current?.abort();
     setAsideRef.current.clear();
     resetAnalysis();
     setSource(undefined);
@@ -281,14 +282,22 @@ export default function HomePage() {
     return true;
   };
 
+  // Reading a large file again takes a moment, and another one can be opened meanwhile
+  const rereadRef = useRef<AbortController | null>(null);
   const rereadFile = async (settings: CSVSettings) => {
     if (!source || !currentFileName) return;
     const next = { ...source, settings };
+    rereadRef.current?.abort();
+    const controller = new AbortController();
+    rereadRef.current = controller;
+    const { signal } = controller;
     try {
-      const { data, warnings } = await runDataTask("import", next);
+      const { data, warnings } = await runDataTask("import", next, signal);
+      if (signal.aborted) return;
       handleDataLoaded(data, currentFileName, next);
       warnings.forEach((warning) => toast.warning(warning));
     } catch (error) {
+      if (signal.aborted) return;
       toast.error("Could not re-read the file", {
         description:
           error instanceof Error ? error.message : "Check the parser settings.",
@@ -316,6 +325,7 @@ export default function HomePage() {
     fileName: string,
     imported?: ImportSource,
   ) => {
+    rereadRef.current?.abort();
     setAsideRef.current.clear();
     resetAnalysis();
     setSource(imported);
