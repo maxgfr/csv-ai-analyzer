@@ -1,3 +1,9 @@
+## [2.2.6](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.5...v2.2.6) (2026-12-26)
+
+### Bug Fixes
+
+* **settings:** keep messages off the buttons of the settings on a phone ([87ae3d7](https://github.com/maxgfr/csv-ai-analyzer/commit/87ae3d78c4fe115cb8733ec20a6c64b0e8fec577))
+
 ## [2.2.5](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.4...v2.2.5) (2026-12-26)
 
 ### Bug Fixes
