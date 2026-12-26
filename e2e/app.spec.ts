@@ -438,10 +438,25 @@ test("a remote plain-http endpoint is refused, a local one is saved", async ({
   await expect(
     page.getByText("Plain http is only allowed to this computer"),
   ).toBeVisible();
+  // The refusal must not sit on the buttons needed to correct the address
+  const save = page.getByRole("button", {
+    name: "Save Configuration",
+    exact: true,
+  });
+  const refusal = page.locator("[data-sonner-toast][data-mounted=true]");
+  await refusal.evaluate((toast) =>
+    Promise.all(toast.getAnimations().map((animation) => animation.finished)),
+  );
+  const message = (await refusal.boundingBox())!;
+  const button = (await save.boundingBox())!;
+  const apart =
+    message.y + message.height <= button.y ||
+    message.y >= button.y + button.height ||
+    message.x + message.width <= button.x ||
+    message.x >= button.x + button.width;
+  expect(apart).toBe(true);
   await page.getByRole("button", { name: "Ollama", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Save Configuration", exact: true })
-    .click();
+  await save.click();
   await expect(page.getByText("Settings Saved")).toBeVisible();
 });
 

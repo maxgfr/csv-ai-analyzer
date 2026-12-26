@@ -44,6 +44,13 @@ const INSECURE_ENDPOINT = {
     "Use an https URL for a remote server, so your key never travels in clear text. http://localhost works for Ollama and LM Studio.",
 };
 
+/**
+ * Messages shown while the dialog stays open go to the top: at the bottom of a
+ * phone screen they cover its buttons, and a finger or pointer on them keeps
+ * them there.
+ */
+const WHILE_OPEN = { position: "top-center" } as const;
+
 interface APIKeySettingsProps {
   isOpen: boolean;
   onClose: () => void;
@@ -107,6 +114,7 @@ export function APIKeySettings({
 
     if (!result.ok && result.reason === "insecure") {
       toast.error(INSECURE_ENDPOINT.title, {
+        ...WHILE_OPEN,
         description: INSECURE_ENDPOINT.description,
       });
       return;
@@ -115,16 +123,19 @@ export function APIKeySettings({
     if (useCustomEndpoint) {
       if (result.ok) {
         toast.success("Connection successful!", {
+          ...WHILE_OPEN,
           description: result.modelCount
             ? `${result.modelCount} model(s) available`
             : "Server is reachable",
         });
       } else if (result.reason === "auth" || result.reason === "http") {
         toast.error("Connection failed", {
+          ...WHILE_OPEN,
           description: `Server returned status ${result.status}`,
         });
       } else {
         toast.error("CORS error — enable CORS in your server", {
+          ...WHILE_OPEN,
           description:
             "LM Studio: Settings > Enable CORS. " +
             "Ollama: set OLLAMA_ORIGINS=* then restart.",
@@ -136,22 +147,27 @@ export function APIKeySettings({
 
     if (result.ok) {
       toast.success("API key is valid!", {
+        ...WHILE_OPEN,
         description: `Connected to ${providerName}`,
       });
     } else if (result.reason === "config") {
       toast.error("Could not call this model", {
+        ...WHILE_OPEN,
         description: result.message,
       });
     } else if (result.reason === "auth") {
       toast.error("Invalid API key", {
+        ...WHILE_OPEN,
         description: "The provider rejected your API key.",
       });
     } else if (result.reason === "http") {
       toast.error("Connection issue", {
+        ...WHILE_OPEN,
         description: `Server returned status ${result.status}`,
       });
     } else {
       toast.error("Could not reach provider", {
+        ...WHILE_OPEN,
         description:
           "Network error or CORS not supported. Your key may still work.",
       });
@@ -163,11 +179,13 @@ export function APIKeySettings({
     if (!result.ok) {
       if (result.reason === "invalid-endpoint")
         toast.error("Invalid endpoint URL", {
+          ...WHILE_OPEN,
           description:
             "Please enter a valid URL (e.g., http://localhost:11434/v1).",
         });
       else if (result.reason === "insecure-endpoint")
         toast.error(INSECURE_ENDPOINT.title, {
+          ...WHILE_OPEN,
           description: INSECURE_ENDPOINT.description,
         });
       return;
@@ -196,12 +214,14 @@ export function APIKeySettings({
       await store.clear();
     } catch (error) {
       toast.error("Could not clear the settings", {
+        ...WHILE_OPEN,
         description: error instanceof Error ? error.message : String(error),
       });
       return;
     }
     onSettingsChange(null);
     toast.success("Settings cleared", {
+      ...WHILE_OPEN,
       description:
         "The API key and preferences were removed from this browser.",
     });
