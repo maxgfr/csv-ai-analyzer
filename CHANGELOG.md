@@ -1,3 +1,10 @@
+## [2.2.5](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.4...v2.2.5) (2026-12-26)
+
+### Bug Fixes
+
+* **docker:** stop passing API keys the app never reads ([48cf4c7](https://github.com/maxgfr/csv-ai-analyzer/commit/48cf4c71f93fbce02ee4fd40a84d096014e62f0c))
+* say that the data here is replaced by the copy, and never by an empty one ([049793f](https://github.com/maxgfr/csv-ai-analyzer/commit/049793fddc11aff240d717974e59a933a1481a62))
+
 ## [2.2.4](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.3...v2.2.4) (2026-12-24)
 
 ### Bug Fixes
