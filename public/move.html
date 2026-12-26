@@ -19,7 +19,7 @@ label { display: block; margin: 1rem 0; }
 <h1>Bring your data here</h1>
 <p>This site moved from <span id="old"></span> to its own address, <span id="new"></span>. A browser keeps the data of each address apart, so what you had there does not show up here by itself.</p>
 <p>This page copies it, inside this browser: nothing is uploaded, and the old copy stays where it is. Close the other tabs of this site first. Nothing changes here until everything has arrived.</p>
-<label id="replace" hidden><input type="checkbox" id="agree"> This address already has data. Replace it with the data of the old address; what only exists here stays.</label>
+<label id="replace" hidden><input type="checkbox" id="agree"> This address already has data. <span id="means"></span></label>
 <p><button id="go" type="button" disabled>Copy my data</button></p>
 <p id="status" role="status"></p>
 <p><a href="./">Back to the site</a></p>
@@ -31,10 +31,15 @@ label { display: block; margin: 1rem 0; }
 // asks before it sends, and sends an app's data to that app's own address only.
 const OLD = "https://maxgfr.github.io";
 const app = location.hostname.split(".")[0];
+/** The apps, and databases, whose records stand on their own: the old ones join those saved here since the move. */
+const MERGED = ["cadence"];
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("status").textContent = text; };
 $("old").textContent = `maxgfr.github.io/${app}`;
 $("new").textContent = location.host;
+$("means").textContent = MERGED.includes(app)
+  ? "Bring the data of the old address too: what only exists here stays, and a record that both have is taken from the old address."
+  : "Put the data of the old address in its place: what you made here since the move is lost, so export it first if you want to keep it.";
 
 const settled = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
@@ -99,7 +104,7 @@ let copy = null;
 async function begin() {
   if (!(await allowed())) throw new Error("the new address already has data. Tick its box first, then try again.");
   await discard();
-  const started = { entries: [], database: "", counts: {}, databases: 0, records: 0, files: 0, before: (await usage()).usage ?? 0, bytes: 0 };
+  const started = { entries: [], name: "", full: {}, counts: {}, databases: 0, records: 0, files: 0, before: (await usage()).usage ?? 0, bytes: 0 };
   await openWaiting();
   copy = started;
 }
@@ -109,11 +114,14 @@ const receive = {
   async database(data) {
     copy.counts = {};
     copy.databases++;
+    copy.full[data.name] = 0;
+    copy.name = data.name;
     await keep({ step: "database", data });
   },
   async records(data) {
     copy.counts[data.store] = (copy.counts[data.store] ?? 0) + data.keys.length;
     copy.records += data.keys.length;
+    copy.full[copy.name] += data.keys.length;
     await keep({ step: "records", data });
   },
   async counted({ store, count, stopped }) {
@@ -146,7 +154,7 @@ const receive = {
     if (quota && used - copy.before - copy.bytes > quota - used) throw new Error("this browser has not enough room left for this site.");
     if (!(await allowed())) throw new Error("this address got data in the meantime. Tick the box, then try again.");
     const done = `Done: ${records} records, ${files} files and ${settings} settings are here now. The old copy was not touched.${left}`;
-    await keep({ entries: copy.entries, done }, "ready", { durability: "strict" });
+    await keep({ entries: copy.entries, full: copy.full, done }, "ready", { durability: "strict" });
     return place();
   },
 };
@@ -184,10 +192,33 @@ async function fresh(value, seen = new Set()) {
 }
 
 let db = null;
+/** What the database being put in place does to the one here: "replace" it, "merge" with it, or "skip". */
+let way = "replace";
+/** An empty database must not take the place of one in use, nor a merged one that of the records made here. */
+async function wayFor(name, version, full) {
+  if (!(await indexedDB.databases()).some((d) => d.name === name)) return "replace";
+  if (full?.[name] === 0) return "skip";
+  if (!MERGED.includes(name)) return "replace";
+  const here = await settled(indexedDB.open(name));
+  try {
+    if (here.objectStoreNames.length === 0) return "replace";
+    if (here.version < version) throw new Error("open the site once, so that it gets up to date, then try again.");
+    return "merge";
+  } finally { here.close(); }
+}
+/** Whether the records of this store have a place here. The app no longer reads those of a store it dropped. */
+const wanted = (store) => way !== "skip" && (way !== "merge" || db.objectStoreNames.contains(store));
 /** How each part that waits is put in place. Doing it twice gives the same result. */
 const put = {
-  async database({ name, version, stores }) {
+  async database({ name, version, stores }, full) {
     db?.close();
+    db = null;
+    way = await wayFor(name, version, full);
+    if (way === "skip") return;
+    if (way === "merge") {
+      db = await settled(indexedDB.open(name));
+      return;
+    }
     const old = indexedDB.deleteDatabase(name);
     old.onblocked = () => say("Close the other tabs of this site: the copy then goes on by itself.");
     const open = indexedDB.open(name, version);
@@ -201,15 +232,20 @@ const put = {
     say("Everything arrived. Putting it in place… keep this window open.");
   },
   async records({ store, keys, values }) {
+    if (!wanted(store)) return;
     await fresh(values);
-    const tx = db.transaction(store, "readwrite");
+    // Deleted here since the move, and asked for again now: a sync must not delete it once more.
+    const marks = way === "merge" && store !== "deleted" && db.objectStoreNames.contains("deleted");
+    const tx = db.transaction(marks ? [store, "deleted"] : store, "readwrite");
     const target = tx.objectStore(store);
     values.forEach((value, i) => (target.keyPath === null ? target.put(value, keys[i]) : target.put(value)));
+    if (marks) for (const key of keys) tx.objectStore("deleted").delete([store, key]);
     await finished(tx);
   },
   async counted({ store, count }) {
+    if (!wanted(store)) return;
     const here = await settled(db.transaction(store).objectStore(store).count());
-    if (here !== count) throw new Error(`"${store}" has ${here} records here and ${count} there.`);
+    if (way === "merge" ? here < count : here !== count) throw new Error(`"${store}" has ${here} records here and ${count} there.`);
   },
   async file({ path, part, size }) {
     let dir = await navigator.storage.getDirectory();
@@ -240,16 +276,16 @@ function putSettings(entries) {
   }
 }
 
-/** Replaces what is here with the complete copy that waits. */
+/** Puts the complete copy that waits in place. */
 async function place() {
   say("Everything arrived. Putting it in place… keep this window open.");
-  const { entries, done } = await settled(steps("readonly").get("ready"));
+  const { entries, full, done } = await settled(steps("readonly").get("ready"));
   putSettings(entries);
   try {
     for (const key of await settled(steps("readonly").getAllKeys())) {
       if (key === "ready") continue;
       const { step, data } = await settled(steps("readonly").get(key));
-      await put[step](data);
+      await put[step](data, full);
     }
   } finally {
     db?.close();
@@ -329,7 +365,7 @@ for (const leaving of ["beforeunload", "pagehide"]) addEventListener(leaving, ()
 
 $("go").addEventListener("click", () => {
   if (!$("replace").hidden && !$("agree").checked) {
-    say("Tick the box first: data of this address would be replaced.");
+    say("Tick the box first: this address already has data.");
     return;
   }
   $("go").disabled = true;
@@ -375,7 +411,7 @@ $("go").addEventListener("click", () => {
   then(async () => {
     if (await allowed()) return;
     popup.close();
-    await over("This address has data now. Tick the box first: it would be replaced.");
+    await over("This address has data now. Tick the box first.");
     button("Copy my data");
   });
 });
