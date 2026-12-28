@@ -72,6 +72,8 @@ export interface ChartClassNames {
   buttonActive?: string;
   /** Number of results. */
   select?: string;
+  /** Around `select` and its icon. */
+  limit?: string;
   /** Between the display controls and the exports. */
   spacer?: string;
   /** Box the chart is drawn in; set its height with `unstyled`. */

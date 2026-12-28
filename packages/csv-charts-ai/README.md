@@ -450,7 +450,7 @@ Pass `unstyled` to strip all built-in Tailwind classes and style components your
 />
 ```
 
-`classNames` gives a class to each part of the charts: `toolbar`, `button`, `buttonActive`, `select`, `spacer`, `chart`, `tags`, `tag`, and `empty`, `emptyTitle`, `emptyText`, `emptyButton` for a chart that cannot be drawn. It replaces the built-in classes with `unstyled`, and is added to them otherwise:
+`classNames` gives a class to each part of the charts: `toolbar`, `button`, `buttonActive`, `select`, `limit` (around the select and its icon), `spacer`, `chart`, `tags`, `tag`, and `empty`, `emptyTitle`, `emptyText`, `emptyButton` for a chart that cannot be drawn. It replaces the built-in classes with `unstyled`, and is added to them otherwise:
 
 ```tsx
 <ChartDisplay

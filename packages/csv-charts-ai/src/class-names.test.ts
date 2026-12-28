@@ -30,6 +30,7 @@ const classNames = {
   button: "my-button",
   buttonActive: "is-on",
   select: "my-select",
+  limit: "my-limit",
 };
 
 describe("classNames", () => {
@@ -38,6 +39,7 @@ describe("classNames", () => {
     expect(html).not.toContain("violet");
     expect(html).toContain('class="my-bar"');
     expect(html).toContain('class="my-select"');
+    expect(html).toContain('class="my-limit"');
     // Sort, zoom, average, three exports, regenerate
     expect(html.match(/my-button/g)).toHaveLength(7);
     // Only the sort is on

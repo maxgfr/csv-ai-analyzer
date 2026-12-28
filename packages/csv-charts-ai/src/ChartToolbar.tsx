@@ -88,7 +88,7 @@ export function ChartToolbar({
       </button>
 
       {/* Limit Results */}
-      <div className={cls("flex items-center gap-2")}>
+      <div className={cls("flex items-center gap-2", classNames.limit)}>
         <icons.Filter
           className={cls("h-4 w-4 text-gray-400")}
           aria-hidden="true"
