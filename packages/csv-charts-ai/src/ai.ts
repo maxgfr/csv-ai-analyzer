@@ -62,35 +62,50 @@ export type ModelInput = AIConfig | AppModelConfig | LanguageModel;
 
 // ============ Chart Output Schemas ============
 
-const ChartSuggestionSchema = z.object({
-  type: z.enum(["bar", "line", "pie", "scatter", "area"]),
-  title: z.string(),
-  description: z
-    .string()
-    .optional()
-    .default("")
-    .describe("Short description of what the chart shows"),
-  xColumn: z
-    .string()
-    .describe("The EXACT column name to use for X axis (categories/labels)"),
-  yColumn: z
-    .string()
-    .describe("The EXACT column name to use for Y axis (values)"),
-  groupColumn: z
-    .string()
-    .optional()
-    .describe("Optional column to group/segment the data"),
-  aggregation: z
-    .enum(["sum", "avg", "count", "min", "max", "none"])
-    .optional()
-    .default("none")
-    .describe("How to aggregate Y values when there are duplicates in X"),
-  reasoning: z
-    .string()
-    .optional()
-    .default("")
-    .describe("Brief explanation of why this chart is useful for this data"),
-});
+/**
+ * Fill in the fields a model left out, or set to null, before the validation.
+ * OpenAI rejects a schema with an optional property, so the schema below requires
+ * them all; models that do not enforce the schema still omit some of them.
+ */
+function fillChartDefaults(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const chart = raw as Record<string, unknown>;
+  return {
+    ...chart,
+    description: chart.description ?? "",
+    groupColumn: chart.groupColumn ?? null,
+    aggregation: chart.aggregation ?? "none",
+    reasoning: chart.reasoning ?? "",
+  };
+}
+
+// No `.optional()` nor `.default()` here: see fillChartDefaults.
+const ChartSuggestionSchema = z.preprocess(
+  fillChartDefaults,
+  z.object({
+    type: z.enum(["bar", "line", "pie", "scatter", "area"]),
+    title: z.string(),
+    description: z
+      .string()
+      .describe("Short description of what the chart shows"),
+    xColumn: z
+      .string()
+      .describe("The EXACT column name to use for X axis (categories/labels)"),
+    yColumn: z
+      .string()
+      .describe("The EXACT column name to use for Y axis (values)"),
+    groupColumn: z
+      .string()
+      .nullable()
+      .describe("Column to group/segment the data, or null for no grouping"),
+    aggregation: z
+      .enum(["sum", "avg", "count", "min", "max", "none"])
+      .describe("How to aggregate Y values when there are duplicates in X"),
+    reasoning: z
+      .string()
+      .describe("Brief explanation of why this chart is useful for this data"),
+  }),
+);
 
 const ChartSuggestionsResponseSchema = z.object({
   charts: z.array(ChartSuggestionSchema),
@@ -644,12 +659,12 @@ function mapChartResult(
     description: raw.description,
     xAxis: raw.xColumn,
     yAxis: raw.yColumn,
-    groupBy: raw.groupColumn,
+    groupBy: raw.groupColumn ?? undefined,
     aggregation: raw.aggregation,
     dataConfig: {
       xColumn: raw.xColumn,
       yColumn: raw.yColumn,
-      groupColumn: raw.groupColumn,
+      groupColumn: raw.groupColumn ?? undefined,
     },
   };
 }
@@ -663,8 +678,8 @@ function matchChartColumns(
   raw: z.infer<typeof ChartSuggestionSchema>,
   headers: string[],
 ): z.infer<typeof ChartSuggestionSchema> | null {
-  const find = (name: string | undefined) =>
-    name === undefined
+  const find = (name: string | null | undefined) =>
+    name == null
       ? undefined
       : headers.find((h) => h.toLowerCase() === name.trim().toLowerCase());
   const xColumn = find(raw.xColumn);
@@ -675,7 +690,7 @@ function matchChartColumns(
     ...raw,
     xColumn,
     yColumn: yColumn ?? raw.yColumn,
-    groupColumn: find(raw.groupColumn),
+    groupColumn: find(raw.groupColumn) ?? null,
   };
 }
 
