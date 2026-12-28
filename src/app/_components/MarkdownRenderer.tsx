@@ -85,55 +85,42 @@ function withoutNode<P extends { node?: unknown }>(props: P): Omit<P, "node"> {
 const mdComponents = {
   h1: (props: MdProps<"h1">) => (
     <h1
-      className="mt-4 mb-3 text-xl font-bold text-white first:mt-0"
+      className="mt-4 mb-2 text-base font-semibold first:mt-0"
       {...withoutNode(props)}
     />
   ),
   h2: (props: MdProps<"h2">) => (
     <h2
-      className="mt-3 mb-2 text-lg font-semibold text-white first:mt-0"
+      className="mt-4 mb-1.5 text-sm font-semibold first:mt-0"
       {...withoutNode(props)}
     />
   ),
   h3: (props: MdProps<"h3">) => (
     <h3
-      className="mt-3 mb-2 text-base font-semibold text-white first:mt-0"
+      className="text-ui mt-3 mb-1 font-semibold first:mt-0"
       {...withoutNode(props)}
     />
   ),
   p: (props: MdProps<"p">) => (
-    <p
-      className="mb-2 leading-relaxed text-gray-300 last:mb-0"
-      {...withoutNode(props)}
-    />
+    <p className="mb-2 last:mb-0" {...withoutNode(props)} />
   ),
   ul: (props: MdProps<"ul">) => (
-    <ul
-      className="mb-2 ml-4 list-disc space-y-1 text-gray-300"
-      {...withoutNode(props)}
-    />
+    <ul className="mb-2 ml-4 list-disc space-y-1" {...withoutNode(props)} />
   ),
   ol: (props: MdProps<"ol">) => (
-    <ol
-      className="mb-2 ml-4 list-decimal space-y-1 text-gray-300"
-      {...withoutNode(props)}
-    />
+    <ol className="mb-2 ml-4 list-decimal space-y-1" {...withoutNode(props)} />
   ),
-  li: (props: MdProps<"li">) => (
-    <li className="text-gray-300" {...withoutNode(props)} />
-  ),
+  li: (props: MdProps<"li">) => <li {...withoutNode(props)} />,
   strong: (props: MdProps<"strong">) => (
-    <strong className="font-semibold text-white" {...withoutNode(props)} />
+    <strong className="font-semibold" {...withoutNode(props)} />
   ),
-  em: (props: MdProps<"em">) => (
-    <em className="text-gray-200" {...withoutNode(props)} />
-  ),
+  em: (props: MdProps<"em">) => <em {...withoutNode(props)} />,
   code: ({ className: codeClassName, children, ...props }: MdProps<"code">) => {
     const isInline = !codeClassName;
     if (isInline) {
       return (
         <code
-          className="rounded bg-white/10 px-1.5 py-0.5 text-sm text-emerald-300"
+          className="bg-selected rounded px-1 py-0.5 text-[0.92em]"
           {...withoutNode(props)}
         >
           {children}
@@ -148,49 +135,49 @@ const mdComponents = {
   },
   pre: (props: MdProps<"pre">) => (
     <pre
-      className="mb-3 overflow-x-auto rounded-lg border border-white/10 bg-black/30 p-4 text-sm"
+      className="border-line bg-panel mb-3 overflow-x-auto rounded-lg border p-3 text-xs"
       {...withoutNode(props)}
     />
   ),
   table: (props: MdProps<"table">) => (
     <div className="mb-3 overflow-x-auto">
       <table
-        className="min-w-full border-collapse text-sm"
+        className="min-w-full border-collapse text-xs tabular-nums"
         {...withoutNode(props)}
       />
     </div>
   ),
   thead: (props: MdProps<"thead">) => (
-    <thead className="border-b border-white/20" {...withoutNode(props)} />
+    <thead className="border-line-strong border-b" {...withoutNode(props)} />
   ),
   th: (props: MdProps<"th">) => (
     <th
-      className="px-3 py-2 text-left text-xs font-semibold text-gray-300"
+      className="px-2 py-1.5 text-left font-medium first:pl-0"
       {...withoutNode(props)}
     />
   ),
   td: (props: MdProps<"td">) => (
     <td
-      className="border-t border-white/5 px-3 py-2 text-gray-400"
+      className="border-line text-muted border-t px-2 py-1.5 first:pl-0"
       {...withoutNode(props)}
     />
   ),
   blockquote: (props: MdProps<"blockquote">) => (
     <blockquote
-      className="mb-2 border-l-2 border-violet-500/50 pl-4 text-gray-400 italic"
+      className="border-line-strong text-muted mb-2 border-l pl-3"
       {...withoutNode(props)}
     />
   ),
   a: (props: MdProps<"a">) => (
     <a
-      className="text-violet-400 underline hover:text-violet-300"
+      className="text-accent underline underline-offset-2"
       target="_blank"
       rel="noopener noreferrer"
       {...withoutNode(props)}
     />
   ),
   hr: (props: MdProps<"hr">) => (
-    <hr className="my-3 border-white/10" {...withoutNode(props)} />
+    <hr className="border-line my-3" {...withoutNode(props)} />
   ),
 };
 
@@ -209,7 +196,9 @@ export function MarkdownRenderer({
   const processed = preprocessLaTeX(deferred);
 
   return (
-    <div className={`markdown-body ${className}`}>
+    <div
+      className={`markdown-body text-ui leading-relaxed wrap-anywhere ${className}`}
+    >
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         rehypePlugins={rehypePlugins}
@@ -218,7 +207,7 @@ export function MarkdownRenderer({
         {processed}
       </ReactMarkdown>
       {isStreaming && content && (
-        <span className="ml-1 inline-block h-4 w-2 animate-pulse bg-emerald-400" />
+        <span className="bg-foreground ml-0.5 inline-block h-3.5 w-1.5 animate-pulse align-middle" />
       )}
     </div>
   );

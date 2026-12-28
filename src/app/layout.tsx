@@ -2,9 +2,8 @@ import "~/styles/globals.css";
 
 import { type Metadata } from "next";
 import { Geist } from "next/font/google";
-import Link from "next/link";
-import { Toaster } from "sonner";
 import { ThemeProvider } from "~/lib/theme";
+import { Toasts } from "./_components/ui/Toasts";
 import { VersionGuard } from "./_components/VersionGuard";
 
 const siteUrl = "https://csv-ai-analyzer.maxgfr.fr";
@@ -144,69 +143,9 @@ export default function RootLayout({
       </head>
       <body className="antialiased" suppressHydrationWarning>
         <ThemeProvider>
-          {/* Background effects */}
-          <div className="pointer-events-none fixed inset-0 overflow-hidden">
-            <div className="floating-orb floating-orb-1" />
-            <div className="floating-orb floating-orb-2" />
-            <div className="floating-orb floating-orb-3" />
-            <div className="bg-grid-pattern absolute inset-0" />
-          </div>
-
-          {/* Main content */}
-          <div className="relative z-10">{children}</div>
-
-          {/* Toast notifications */}
-          <Toaster position="bottom-right" richColors />
+          {children}
+          <Toasts />
           <VersionGuard />
-
-          {/* Footer with legal link */}
-          <footer
-            className="relative z-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-6 text-center text-sm"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            <Link
-              href="/legal"
-              className="transition-colors hover:text-violet-400"
-            >
-              Privacy & Legal
-            </Link>
-            <span style={{ color: "var(--text-tertiary)" }}>•</span>
-            <a
-              href="https://github.com/maxgfr/csv-ai-analyzer"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-violet-400"
-            >
-              GitHub
-            </a>
-            <span style={{ color: "var(--text-tertiary)" }}>•</span>
-            {/* A whole address: only the public site serves the French page */}
-            <a
-              href="https://csv-ai-analyzer.maxgfr.fr/fr/"
-              hrefLang="fr"
-              lang="fr"
-              className="transition-colors hover:text-violet-400"
-            >
-              Français
-            </a>
-            <span style={{ color: "var(--text-tertiary)" }}>•</span>
-            <span>
-              Related:{" "}
-              <a
-                href="https://db-schema-viewer.maxgfr.fr/"
-                className="transition-colors hover:text-violet-400"
-              >
-                DB Schema Viewer
-              </a>
-              ,{" "}
-              <a
-                href="https://regressio.maxgfr.fr/"
-                className="transition-colors hover:text-violet-400"
-              >
-                Regressio
-              </a>
-            </span>
-          </footer>
         </ThemeProvider>
       </body>
     </html>

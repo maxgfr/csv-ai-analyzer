@@ -8,26 +8,18 @@ import {
   useMemo,
   lazy,
   Suspense,
+  type ReactNode,
 } from "react";
 import { toast } from "sonner";
 import {
-  Brain,
-  Loader2,
-  AlertTriangle,
-  Lightbulb,
-  MessageSquare,
-  Send,
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  CheckCircle2,
-  RefreshCw,
-  Copy,
+  ArrowUp,
   Check,
-  Trash2,
+  Copy,
   Download,
-  BarChart3,
-  FileDown,
+  Loader2,
+  RefreshCw,
+  Square,
+  Trash2,
 } from "lucide-react";
 import {
   type CSVData,
@@ -65,16 +57,24 @@ const ChartDisplay = lazy(() =>
 import { useRequestScope } from "~/lib/use-request-scope";
 import { useAIConfig } from "~/lib/use-ai-config";
 import { downloadBlob } from "~/lib/download";
+import { Badge } from "./ui/Badge";
+import { Button, IconButton } from "./ui/Button";
+import { Checkbox } from "./ui/Field";
+import { Notice } from "./ui/Notice";
+import { Tabs } from "./ui/Tabs";
 
 interface AIAnalysisProps {
   data: CSVData;
-  fileName?: string;
   apiSettings: StoredSettings | null;
   externalSummary?: DataSummaryResult | null;
   externalAnomalies?: AnomalyResult[] | null;
   externalSummaryError?: string | null;
   externalAnomaliesError?: string | null;
   disabled?: boolean;
+  /** The complete analysis started from the top bar is running. */
+  analyzing?: boolean;
+  /** Button that opens the AI settings, shown while no model is set. */
+  connectAction?: ReactNode;
   onSummaryChange?: (
     result: DataSummaryResult | null,
     error: string | null,
@@ -85,21 +85,22 @@ interface AIAnalysisProps {
   ) => void;
 }
 
-const SEVERITY_LABELS = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
+const SEVERITY = {
+  low: { label: "Low", tone: "neutral" },
+  medium: { label: "Medium", tone: "warning" },
+  high: { label: "High", tone: "danger" },
+} as const;
 
 export function AIAnalysis({
   data,
-  fileName,
   apiSettings,
   externalSummary,
   externalAnomalies,
   externalSummaryError,
   externalAnomaliesError,
   disabled = false,
+  analyzing = false,
+  connectAction,
   onSummaryChange,
   onAnomaliesChange,
 }: AIAnalysisProps) {
@@ -149,13 +150,6 @@ export function AIAnalysis({
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const suggestionsLoadedRef = useRef(false);
 
-  const [expandedSections, setExpandedSections] = useState<
-    Record<string, boolean>
-  >({
-    insights: true,
-    quality: true,
-  });
-
   useEffect(
     () => () => {
       ["summary-toast", "anomalies-toast", "custom-query-toast"].forEach((id) =>
@@ -189,7 +183,7 @@ export function AIAnalysis({
       chatContainerRef.current.scrollTop =
         chatContainerRef.current.scrollHeight;
     }
-  }, [customHistory, streamingResponse, expandedSections.custom]);
+  }, [customHistory, streamingResponse]);
 
   // A new dataset remounts this component (keyed by the parent), which resets
   // the suggested questions; a sorted view of the same data keeps them.
@@ -207,10 +201,6 @@ export function AIAnalysis({
   // otherwise fall back to local error (from individual button clicks)
   const effectiveSummaryError = externalSummaryError || summaryError;
   const effectiveAnomaliesError = externalAnomaliesError || anomaliesError;
-
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));
-  };
 
   const handleCopy = useCallback(async (text: string, index: number) => {
     // navigator.clipboard is missing outside secure contexts (plain http)
@@ -285,25 +275,6 @@ export function AIAnalysis({
     toast.success("Report exported as Markdown");
   }, [summaryResult, anomaliesResult, customHistory]);
 
-  const handleExportPDF = useCallback(async () => {
-    try {
-      const { exportToPDF, PDF_UNSUPPORTED_WARNING } =
-        await import("~/lib/pdf-export");
-      const report = await exportToPDF({
-        fileName: fileName ?? "analysis",
-        data,
-        summary: summaryResult,
-        anomalies: anomaliesResult,
-        chatHistory: customHistory,
-      });
-      toast.success("PDF report exported");
-      if (report.unsupportedCharacters) toast.warning(PDF_UNSUPPORTED_WARNING);
-    } catch (e) {
-      console.error("PDF export failed:", e);
-      toast.error("PDF export failed");
-    }
-  }, [fileName, data, summaryResult, anomaliesResult, customHistory]);
-
   // What a question sends to the provider, shown before it is asked
   const [sendRows, setSendRows] = useState(loadSendChatRows);
   const chatRowCount = useMemo(() => countChatRows(data), [data]);
@@ -362,10 +333,6 @@ export function AIAnalysis({
     onSummaryChange?.(summaryResult, null);
     setIsLoadingSummary(true);
     setSummaryError(null);
-    toast.loading("Generating Summary", {
-      description: "Analyzing your data...",
-      id: "summary-toast",
-    });
 
     try {
       const csvSummary = generateCSVSummary(data);
@@ -379,7 +346,6 @@ export function AIAnalysis({
       });
     } catch (err) {
       if (config.signal?.aborted) {
-        toast.dismiss("summary-toast");
         return;
       }
       const errorMessage =
@@ -414,10 +380,6 @@ export function AIAnalysis({
     onAnomaliesChange?.(anomaliesResult, null);
     setIsLoadingAnomalies(true);
     setAnomaliesError(null);
-    toast.loading("Detecting Anomalies", {
-      description: "Scanning your data for anomalies...",
-      id: "anomalies-toast",
-    });
 
     try {
       const csvSummary = generateCSVSummary(data);
@@ -432,7 +394,6 @@ export function AIAnalysis({
       });
     } catch (err) {
       if (config.signal?.aborted) {
-        toast.dismiss("anomalies-toast");
         return;
       }
       const errorMessage =
@@ -468,10 +429,6 @@ export function AIAnalysis({
     setLoadingCustom(true, currentPrompt);
     setStreaming("");
     setCustomPrompt("");
-    toast.loading("Processing Query", {
-      description: "AI is analyzing your request...",
-      id: "custom-query-toast",
-    });
 
     try {
       const csvSummary = generateCSVSummary(data);
@@ -532,7 +489,6 @@ export function AIAnalysis({
       );
     } catch (err) {
       if (config.signal?.aborted) {
-        toast.dismiss("custom-query-toast");
         return;
       }
       let errorMessage = "Unable to analyze. Please try again.";
@@ -586,694 +542,515 @@ export function AIAnalysis({
     setLoadingCustom(false);
     setStreaming("");
     setIsLoadingSuggestions(false);
-    ["summary-toast", "anomalies-toast", "custom-query-toast"].forEach((id) =>
-      toast.dismiss(id),
-    );
   };
 
-  const tabs = [
-    { id: "summary" as const, label: "Summary", icon: FileText },
-    { id: "anomalies" as const, label: "Anomalies", icon: AlertTriangle },
-    { id: "custom" as const, label: "Custom Query", icon: MessageSquare },
-  ];
+  const isBusy = isLoadingSummary || isLoadingAnomalies || isLoadingCustom;
+  const hasReport =
+    !!summaryResult || !!anomaliesResult || customHistory.length > 0;
+  const errorDot = (
+    <span className="bg-danger size-1.5 rounded-full" title="Error" />
+  );
 
   return (
-    <div className="glass-card animate-fade-in flex flex-1 flex-col p-6">
-      {(isLoadingSummary || isLoadingAnomalies || isLoadingCustom) && (
-        <button
-          type="button"
-          onClick={stopAll}
-          className="mb-4 self-start rounded-lg border border-white/20 px-3 py-2 text-sm"
-        >
-          Stop analysis
-        </button>
-      )}
-      {/* Header */}
-      <div className="mb-6 flex items-center gap-4">
-        <div className="rounded-xl border border-emerald-500/30 bg-linear-to-br from-emerald-500/20 to-teal-500/20 p-3">
-          <Brain className="h-6 w-6 text-emerald-400" />
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold text-white">AI Analysis</h3>
-          <p className="text-sm text-gray-400">
-            Get intelligent insights about your data
-          </p>
-        </div>
-        {(summaryResult || anomaliesResult || customHistory.length > 0) && (
-          <div data-card-actions className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportPDF}
-              className="flex items-center gap-2 rounded-lg bg-violet-500/10 px-3 py-2 text-sm text-violet-400 transition-colors hover:bg-violet-500/20 hover:text-violet-300"
-              title="Export full report as PDF"
-            >
-              <FileDown className="h-4 w-4" />
-              PDF
-            </button>
-            <button
-              type="button"
-              onClick={handleExportReport}
-              className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
-              title="Export report as Markdown"
-            >
-              <Download className="h-4 w-4" />
-              MD
-            </button>
-          </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-line flex h-12 shrink-0 items-center justify-between gap-2 border-b pr-11 pl-3">
+        <Tabs
+          label="AI analysis"
+          idPrefix="ai"
+          singlePanel
+          active={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            {
+              id: "summary",
+              label: "Summary",
+              badge: effectiveSummaryError && errorDot,
+            },
+            {
+              id: "anomalies",
+              label: "Anomalies",
+              badge: effectiveAnomaliesError && errorDot,
+            },
+            { id: "custom", label: "Chat" },
+          ]}
+        />
+        {hasReport && (
+          <IconButton
+            label="Export report as Markdown"
+            onClick={handleExportReport}
+          >
+            <Download aria-hidden="true" />
+          </IconButton>
         )}
       </div>
 
-      {/* Tabs */}
-      <div
-        role="tablist"
-        aria-label="AI analysis"
-        className="mb-6 flex flex-wrap gap-2 border-b border-white/10 pb-4"
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`ai-tab-${tab.id}`}
-            aria-selected={activeTab === tab.id}
-            aria-controls="ai-tab-panel"
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 transition-all ${
-              activeTab === tab.id
-                ? "border border-emerald-500/30 bg-emerald-500/20 text-emerald-400"
-                : "text-gray-400 hover:bg-white/5 hover:text-white"
-            } `}
+      {isBusy && (
+        <div className="border-line text-muted flex shrink-0 items-center justify-between gap-2 border-b py-1.5 pr-3 pl-4 text-xs">
+          <span className="flex items-center gap-2">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            Waiting for the model
+          </span>
+          <Button
+            size="sm"
+            icon={<Square aria-hidden="true" />}
+            onClick={stopAll}
           >
-            <tab.icon className="h-4 w-4" />
-            <span className="text-sm font-medium">{tab.label}</span>
-            {/* Show an error badge on the tab if the corresponding analysis has an error */}
-            {tab.id === "summary" && effectiveSummaryError && (
-              <span
-                className="ml-1 inline-flex h-2 w-2 rounded-full bg-red-500"
-                aria-label="Error"
-              />
-            )}
-            {tab.id === "anomalies" && effectiveAnomaliesError && (
-              <span
-                className="ml-1 inline-flex h-2 w-2 rounded-full bg-red-500"
-                aria-label="Error"
-              />
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Global error for config issues */}
-      {error && (
-        <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-          <p className="text-sm text-red-400">{error}</p>
+            Stop analysis
+          </Button>
         </div>
       )}
 
-      {/* No API Key Warning */}
-      {!ai.ready && (
-        <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-          <p className="text-sm text-amber-400">
-            Configure your API key or custom endpoint to use AI analysis
-          </p>
-        </div>
-      )}
-
-      {/* Tab Content */}
       <div
-        id="ai-tab-panel"
+        id="ai-panel"
         role="tabpanel"
         aria-labelledby={`ai-tab-${activeTab}`}
-        className="min-h-[200px] flex-1 overflow-y-auto"
         aria-live="polite"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        {/* Summary Tab */}
-        {activeTab === "summary" && (
-          <div className="space-y-4">
+        {!ai.ready && !hasReport ? (
+          <Panel>
+            <Empty
+              title="Connect a model to analyze this file"
+              action={connectAction}
+            >
+              Use an API key from OpenAI, Anthropic, Google, Mistral or another
+              provider, or a model running on your computer. Nothing is sent
+              before you ask for an analysis.
+            </Empty>
+          </Panel>
+        ) : activeTab === "summary" ? (
+          <Panel>
             {effectiveSummaryError && (
-              <div className="animate-fade-in rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
-                  <div className="flex-1">
-                    <p className="mb-1 text-sm font-medium text-red-400">
-                      Error generating summary
-                    </p>
-                    <p className="text-sm text-red-300/80">
-                      {effectiveSummaryError}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <Notice tone="danger" title="Error generating summary">
+                {effectiveSummaryError}
+              </Notice>
             )}
-            {!summaryResult ? (
-              <div className="py-8 text-center">
-                <p className="mb-4 text-gray-400">
-                  AI will analyze your data and generate a complete summary
-                </p>
-                <button
-                  type="button"
-                  onClick={handleGenerateSummary}
-                  disabled={disabled || isLoadingSummary || !ai.ready}
-                  className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
-                >
-                  {isLoadingSummary ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <Brain className="h-4 w-4" />
-                      Generate Summary
-                    </>
-                  )}
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {/* Summary */}
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <h4 className="mb-2 flex items-center gap-2 font-medium text-white">
-                    <FileText className="h-4 w-4 text-emerald-400" />
+            {summaryResult ? (
+              <>
+                <section>
+                  <h3 className="text-ui mb-1 font-semibold">
                     Dataset Description
-                  </h4>
+                  </h3>
                   <MarkdownRenderer content={summaryResult.summary} />
-                </div>
-
-                {/* Key Insights */}
-                {summaryResult.keyInsights &&
-                  summaryResult.keyInsights.length > 0 && (
-                    <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                      <button
-                        type="button"
-                        onClick={() => toggleSection("insights")}
-                        className="mb-2 flex w-full items-center justify-between"
-                      >
-                        <h4 className="flex items-center gap-2 font-medium text-white">
-                          <Lightbulb className="h-4 w-4 text-yellow-400" />
-                          Key Insights ({summaryResult.keyInsights.length})
-                        </h4>
-                        {expandedSections.insights ? (
-                          <ChevronUp className="h-4 w-4 text-gray-400" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-gray-400" />
-                        )}
-                      </button>
-                      {expandedSections.insights && (
-                        <ul className="space-y-2">
-                          {summaryResult.keyInsights.map((insight, i) => (
-                            <li
-                              key={`insight-${i}`}
-                              className="flex items-start gap-2 text-gray-300"
-                            >
-                              <span className="mt-1 text-emerald-400">•</span>
-                              <MarkdownRenderer content={insight} />
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-
-                {/* Data Quality */}
-                {summaryResult.dataQuality && (
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                    <button
-                      type="button"
-                      onClick={() => toggleSection("quality")}
-                      className="mb-2 flex w-full items-center justify-between"
-                    >
-                      <h4 className="flex items-center gap-2 font-medium text-white">
-                        <CheckCircle2 className="h-4 w-4 text-blue-400" />
-                        Data Quality
-                      </h4>
-                      {expandedSections.quality ? (
-                        <ChevronUp className="h-4 w-4 text-gray-400" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-gray-400" />
-                      )}
-                    </button>
-                    {expandedSections.quality && (
-                      <MarkdownRenderer content={summaryResult.dataQuality} />
-                    )}
-                  </div>
+                </section>
+                {summaryResult.keyInsights?.length > 0 && (
+                  <section>
+                    <h3 className="text-ui mb-1.5 font-semibold">
+                      Key Insights
+                    </h3>
+                    <ul className="marker:text-faint list-disc space-y-1.5 pl-4">
+                      {summaryResult.keyInsights.map((insight, i) => (
+                        <li key={`insight-${i}`}>
+                          <MarkdownRenderer content={insight} />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 )}
-
-                {/* Regenerate Button */}
-                <button
-                  type="button"
+                {summaryResult.dataQuality && (
+                  <section>
+                    <h3 className="text-ui mb-1 font-semibold">Data Quality</h3>
+                    <MarkdownRenderer content={summaryResult.dataQuality} />
+                  </section>
+                )}
+                <Button
+                  className="self-start"
                   onClick={handleGenerateSummary}
                   disabled={disabled || isLoadingSummary}
-                  className="btn-secondary inline-flex items-center gap-2 text-sm"
+                  loading={isLoadingSummary}
+                  icon={<RefreshCw aria-hidden="true" />}
                 >
-                  {isLoadingSummary ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw className="h-4 w-4" />
-                      Regenerate Analysis
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Anomalies Tab */}
-        {activeTab === "anomalies" && (
-          <div className="space-y-4">
-            {effectiveAnomaliesError && (
-              <div className="animate-fade-in rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
-                  <div className="flex-1">
-                    <p className="mb-1 text-sm font-medium text-red-400">
-                      Error detecting anomalies
-                    </p>
-                    <p className="text-sm text-red-300/80">
-                      {effectiveAnomaliesError}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-            {!anomaliesResult ? (
-              <div className="py-8 text-center">
-                <p className="mb-4 text-gray-400">
-                  AI checks the first {ANOMALY_SAMPLE_ROWS} rows for anomalies,
-                  using column statistics of the whole file as context. Rows
-                  beyond them are not inspected one by one.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleDetectAnomalies}
-                  disabled={disabled || isLoadingAnomalies || !ai.ready}
-                  className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
-                >
-                  {isLoadingAnomalies ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Detecting...
-                    </>
-                  ) : (
-                    <>
-                      <AlertTriangle className="h-4 w-4" />
-                      Detect Anomalies
-                    </>
-                  )}
-                </button>
-              </div>
-            ) : anomaliesResult.length === 0 ? (
-              <div className="py-8 text-center">
-                <div className="mb-4 inline-block rounded-full bg-green-500/20 p-4">
-                  <CheckCircle2 className="h-8 w-8 text-green-400" />
-                </div>
-                <p className="mb-2 text-gray-300">No anomalies detected</p>
-                <p className="text-sm text-gray-500">
-                  {data.rowCount > ANOMALY_SAMPLE_ROWS
-                    ? `In the first ${ANOMALY_SAMPLE_ROWS} of ${data.rowCount} rows`
-                    : "Your data appears to be valid and consistent"}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleDetectAnomalies}
-                  disabled={disabled || isLoadingAnomalies}
-                  className="btn-secondary mt-4 inline-flex items-center gap-2 text-sm"
-                >
-                  {isLoadingAnomalies ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
-                  )}
-                  Run Again
-                </button>
-              </div>
+                  Regenerate Analysis
+                </Button>
+              </>
+            ) : isLoadingSummary || analyzing ? (
+              <Skeleton />
             ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-gray-400">
-                    <span className="font-medium text-white">
-                      {anomaliesResult.length}
-                    </span>{" "}
-                    anomal{anomaliesResult.length > 1 ? "ies" : "y"} detected
-                    {data.rowCount > ANOMALY_SAMPLE_ROWS &&
-                      ` in the first ${ANOMALY_SAMPLE_ROWS} of ${data.rowCount} rows`}
+              <Empty
+                title="What is in this file"
+                action={
+                  <Button
+                    variant="primary"
+                    onClick={handleGenerateSummary}
+                    disabled={disabled || !ai.ready}
+                  >
+                    Generate Summary
+                  </Button>
+                }
+              >
+                The model describes the data, points out the main findings, and
+                comments on its quality.
+              </Empty>
+            )}
+          </Panel>
+        ) : activeTab === "anomalies" ? (
+          <Panel>
+            {effectiveAnomaliesError && (
+              <Notice tone="danger" title="Error detecting anomalies">
+                {effectiveAnomaliesError}
+              </Notice>
+            )}
+            {anomaliesResult ? (
+              <>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-ui pt-1.5 text-pretty">
+                    {anomaliesResult.length === 0
+                      ? "No anomalies detected"
+                      : `${anomaliesResult.length} anomal${anomaliesResult.length > 1 ? "ies" : "y"} detected`}
+                    <span className="text-muted">
+                      {data.rowCount > ANOMALY_SAMPLE_ROWS
+                        ? ` in the first ${ANOMALY_SAMPLE_ROWS} of ${data.rowCount} rows`
+                        : ` in ${data.rowCount} rows`}
+                    </span>
                   </p>
-                  <button
-                    type="button"
+                  <Button
                     onClick={handleDetectAnomalies}
                     disabled={disabled || isLoadingAnomalies}
-                    className="btn-secondary inline-flex items-center gap-2 text-sm"
+                    loading={isLoadingAnomalies}
+                    icon={<RefreshCw aria-hidden="true" />}
                   >
-                    {isLoadingAnomalies ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <RefreshCw className="h-4 w-4" />
-                    )}
                     Run Again
-                  </button>
+                  </Button>
                 </div>
-
-                <ol
-                  aria-label="Detected anomalies"
-                  tabIndex={0}
-                  className="max-h-[min(60vh,36rem)] space-y-4 overflow-y-auto overscroll-contain rounded-xl pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
-                >
-                  {anomaliesResult.map((anomaly, i) => (
-                    <li
-                      key={`anomaly-${i}`}
-                      className="anomaly-card min-w-0 rounded-xl border p-4 sm:p-5"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <span className="shrink-0 text-sm text-(--text-secondary) tabular-nums">
-                            Row {anomaly.row}
-                          </span>
-                          <h4 className="min-w-0 text-base font-semibold wrap-anywhere">
-                            {anomaly.column}
-                          </h4>
-                        </div>
-                        <span
-                          data-severity={anomaly.severity}
-                          className="anomaly-severity inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
+                {anomaliesResult.length > 0 && (
+                  <ol
+                    aria-label="Detected anomalies"
+                    className="divide-line border-line divide-y border-y"
+                  >
+                    {anomaliesResult.map((anomaly, i) => {
+                      const { label, tone } = SEVERITY[anomaly.severity];
+                      return (
+                        <li
+                          key={`anomaly-${i}`}
+                          className="anomaly-card bg-background text-ui py-3"
                         >
-                          <AlertTriangle
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5"
-                          />
-                          {SEVERITY_LABELS[anomaly.severity]}
-                        </span>
-                      </div>
-                      <p className="mt-3 max-w-[75ch] text-base leading-relaxed wrap-anywhere">
-                        {anomaly.issue}
-                      </p>
-                      <dl className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                        <dt className="text-(--text-secondary)">Value:</dt>
-                        <dd className="min-w-0 rounded-md bg-(--bg-input) px-2 py-1 font-mono wrap-anywhere">
-                          {anomaly.value || "(empty)"}
-                        </dd>
-                      </dl>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Custom Analysis Tab */}
-        {activeTab === "custom" && (
-          <div className="space-y-4">
-            {/* Clear chat button */}
-            {customHistory.length > 0 && !isLoadingCustom && (
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    requests.cancel("chat");
-                    clearChat();
-                  }}
-                  className="flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-gray-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
-                  title="Clear chat history"
-                  aria-label="Clear chat history"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Clear
-                </button>
-              </div>
-            )}
-
-            {/* History */}
-            {(customHistory.length > 0 || isLoadingCustom) && (
-              <div
-                ref={chatContainerRef}
-                className="mb-4 max-h-[400px] space-y-4 overflow-y-auto scroll-smooth pr-2"
-              >
-                {customHistory.map((item, i) => {
-                  const isError = item.response.startsWith("[ERROR]");
-                  return (
-                    <div key={`history-${i}`} className="space-y-2">
-                      <div className="flex items-start gap-3">
-                        <div className="rounded-lg bg-violet-500/20 p-2">
-                          <MessageSquare className="h-4 w-4 text-violet-400" />
-                        </div>
-                        <div className="flex-1 rounded-xl border border-violet-500/20 bg-violet-500/10 p-3">
-                          <p className="text-sm text-gray-300">{item.prompt}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <div
-                          className={`rounded-lg p-2 ${isError ? "bg-red-500/20" : "bg-emerald-500/20"}`}
-                        >
-                          {isError ? (
-                            <AlertTriangle className="h-4 w-4 text-red-400" />
-                          ) : (
-                            <Brain className="h-4 w-4 text-emerald-400" />
-                          )}
-                        </div>
-                        <div
-                          className={`group/msg relative flex-1 rounded-xl p-3 ${
-                            isError
-                              ? "border border-red-500/30 bg-red-500/10"
-                              : "border border-white/10 bg-white/5"
-                          }`}
-                        >
-                          {!isError && (
-                            <button
-                              type="button"
-                              onClick={() => void handleCopy(item.response, i)}
-                              className="absolute top-2 right-2 rounded-md bg-white/5 p-1.5 text-gray-500 opacity-0 transition-opacity group-hover/msg:opacity-100 hover:bg-white/10 hover:text-white focus-visible:opacity-100"
-                              title="Copy to clipboard"
-                              aria-label="Copy answer to clipboard"
-                            >
-                              {copiedIndex === i ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" />
-                              )}
-                            </button>
-                          )}
-                          {isError ? (
-                            <p className="text-sm whitespace-pre-wrap text-red-300">
-                              {item.response}
-                            </p>
-                          ) : item.response ? (
-                            <MarkdownRenderer
-                              content={item.response}
-                              className="text-sm"
-                            />
-                          ) : null}
-                          {item.cancelled && (
-                            <p className="mt-1 text-xs text-gray-500 italic">
-                              Cancelled — this answer was stopped before it
-                              finished.
-                            </p>
-                          )}
-                          {item.truncated && (
-                            <p className="mt-1 text-xs text-amber-400">
-                              Incomplete — the model stopped before the end of
-                              this answer. Ask it to continue, or ask a narrower
-                              question.
-                            </p>
-                          )}
-                          {item.chart && (
-                            <div className="mt-3 border-t border-white/10 pt-3">
-                              <div className="mb-2 flex items-center gap-1.5 text-xs text-violet-400">
-                                <BarChart3 className="h-3.5 w-3.5" />
-                                Generated chart
-                              </div>
-                              <Suspense
-                                fallback={
-                                  <p className="text-xs text-gray-500">
-                                    Loading chart…
-                                  </p>
-                                }
-                              >
-                                <ChartDisplay
-                                  data={data}
-                                  charts={[item.chart]}
-                                />
-                              </Suspense>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Streaming response - shown while generating */}
-                {isLoadingCustom && (
-                  <div className="space-y-2">
-                    {/* Show the pending prompt */}
-                    {pendingPrompt && (
-                      <div className="flex items-start gap-3">
-                        <div className="rounded-lg bg-violet-500/20 p-2">
-                          <MessageSquare className="h-4 w-4 text-violet-400" />
-                        </div>
-                        <div className="flex-1 rounded-xl border border-violet-500/20 bg-violet-500/10 p-3">
-                          <p className="text-sm text-gray-300">
-                            {pendingPrompt}
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-muted shrink-0 tabular-nums">
+                              Row {anomaly.row}
+                            </span>
+                            <h4 className="min-w-0 flex-1 font-medium wrap-anywhere">
+                              {anomaly.column}
+                            </h4>
+                            <Badge tone={tone} className="anomaly-severity">
+                              {label}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 max-w-prose text-pretty wrap-anywhere">
+                            {anomaly.issue}
                           </p>
-                        </div>
-                      </div>
-                    )}
-                    {/* Show the streaming response */}
-                    <div className="flex items-start gap-3">
-                      {streamingResponse.startsWith("[ERROR]") ? (
-                        <div className="rounded-lg bg-red-500/20 p-2">
-                          <AlertTriangle className="h-4 w-4 text-red-400" />
-                        </div>
-                      ) : (
-                        <div className="rounded-lg bg-emerald-500/20 p-2">
-                          <Brain className="h-4 w-4 animate-pulse text-emerald-400" />
-                        </div>
-                      )}
-                      <div
-                        className={`flex-1 rounded-xl p-3 ${
-                          streamingResponse.startsWith("[ERROR]")
-                            ? "border border-red-500/30 bg-red-500/10"
-                            : "border border-emerald-500/30 bg-white/5"
-                        }`}
-                      >
-                        {streamingResponse.startsWith("[ERROR]") ? (
-                          <p className="text-sm whitespace-pre-wrap text-red-300">
-                            {streamingResponse}
-                          </p>
-                        ) : streamingResponse ? (
-                          <MarkdownRenderer
-                            content={streamingResponse}
-                            className="text-sm"
-                            isStreaming
-                          />
-                        ) : (
-                          <p className="text-sm text-gray-300">Analyzing...</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                          <dl className="mt-1.5 flex items-baseline gap-1.5 text-xs">
+                            <dt className="text-muted">Value:</dt>
+                            <dd className="bg-selected min-w-0 rounded px-1.5 py-0.5 wrap-anywhere tabular-nums">
+                              {anomaly.value || "(empty)"}
+                            </dd>
+                          </dl>
+                        </li>
+                      );
+                    })}
+                  </ol>
                 )}
-              </div>
-            )}
-
-            {/* Input */}
-            <div className="flex gap-3">
-              <label htmlFor="custom-query-input" className="sr-only">
-                Ask a question about your data
-              </label>
-              <input
-                id="custom-query-input"
-                type="text"
-                value={customPrompt}
-                onChange={(e) => setCustomPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleCustomAnalysis();
-                  }
-                }}
-                placeholder="Ask a question about your data..."
-                aria-describedby={ai.ready ? "chat-disclosure" : undefined}
-                className="input-field flex-1"
-                disabled={disabled || isLoadingCustom || !ai.ready}
-              />
-              <button
-                type="button"
-                onClick={handleCustomAnalysis}
-                disabled={
-                  disabled ||
-                  isLoadingCustom ||
-                  !customPrompt.trim() ||
-                  !ai.ready
+              </>
+            ) : isLoadingAnomalies || analyzing ? (
+              <Skeleton />
+            ) : (
+              <Empty
+                title="Values that look wrong"
+                action={
+                  <Button
+                    variant="primary"
+                    onClick={handleDetectAnomalies}
+                    disabled={disabled || !ai.ready}
+                  >
+                    Detect Anomalies
+                  </Button>
                 }
-                className="btn-primary px-4 disabled:opacity-50"
-                aria-label="Send question"
               >
-                {isLoadingCustom ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-
-            {ai.ready && (
-              <div className="space-y-2 text-xs text-gray-400">
-                <p id="chat-disclosure">
-                  Sent to{" "}
-                  {apiSettings?.customEndpoint
-                    ? "your custom endpoint"
-                    : (apiSettings?.providerName ?? "your AI provider")}{" "}
-                  with each question: a summary of the file (statistics, totals,
-                  example values and its first 5 rows)
-                  {sendRows &&
-                    (chatRowCount < data.rowCount
-                      ? `, the first ${chatRowCount} of its ${data.rowCount} rows`
-                      : `, all its rows (${data.rowCount})`)}
-                  , and your recent questions and answers.
-                </p>
-                <label className="flex cursor-pointer items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={sendRows}
-                    disabled={isLoadingCustom}
-                    onChange={(e) => {
-                      setSendRows(e.target.checked);
-                      saveSendChatRows(e.target.checked);
-                    }}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-violet-600"
-                  />
-                  Send rows with my questions. Totals, averages and counts do
-                  not need them; questions about one row or value do.
-                </label>
-              </div>
+                The model checks the first {ANOMALY_SAMPLE_ROWS} rows, with
+                column statistics of the whole file as context. Rows beyond them
+                are not inspected one by one.
+              </Empty>
             )}
-
-            {customHistory.length === 0 && !isLoadingCustom && (
-              <div className="py-4 text-center">
-                {isLoadingSuggestions ? (
-                  <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Loading suggested questions...
-                  </div>
-                ) : suggestedQuestions.length > 0 ? (
-                  <div className="space-y-3">
-                    <p className="text-sm text-gray-500">
-                      Try one of these questions:
+          </Panel>
+        ) : (
+          <>
+            <div
+              ref={chatContainerRef}
+              className="min-h-0 flex-1 overflow-y-auto p-4"
+            >
+              {customHistory.length === 0 && !isLoadingCustom ? (
+                <div className="flex min-h-full flex-col justify-end gap-1">
+                  {isLoadingSuggestions ? (
+                    <p className="text-muted text-xs">
+                      Loading suggested questions...
                     </p>
-                    <div className="flex flex-wrap justify-center gap-2">
+                  ) : suggestedQuestions.length > 0 ? (
+                    <>
+                      <p className="text-muted mb-1 text-xs">
+                        Try one of these questions:
+                      </p>
                       {suggestedQuestions.map((q, i) => (
                         <button
                           key={`suggestion-${i}`}
                           type="button"
-                          onClick={() => {
-                            setCustomPrompt(q.question);
-                          }}
-                          className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-left text-sm text-gray-300 transition-colors hover:border-violet-500/30 hover:bg-violet-500/10 hover:text-white"
+                          onClick={() => setCustomPrompt(q.question)}
+                          className="text-ui hover:bg-hover -mx-2 rounded-lg px-2 py-1.5 text-left transition-colors"
                         >
                           {q.question}
                         </button>
                       ))}
-                    </div>
+                    </>
+                  ) : (
+                    <p className="text-ui text-muted">
+                      Ask any question about your data, for example &quot;What
+                      is the sales trend?&quot;
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <ol className="space-y-6">
+                  {customHistory.map((item, i) => {
+                    const isError = item.response.startsWith("[ERROR]");
+                    return (
+                      <li key={`history-${i}`} className="space-y-3">
+                        <Question>{item.prompt}</Question>
+                        {isError ? (
+                          <Notice tone="danger">
+                            <span className="whitespace-pre-wrap">
+                              {item.response.replace(/^\[ERROR\]\s*/, "")}
+                            </span>
+                          </Notice>
+                        ) : (
+                          <div>
+                            {item.response && (
+                              <MarkdownRenderer content={item.response} />
+                            )}
+                            {item.chart && (
+                              <div className="mt-3">
+                                <Suspense
+                                  fallback={
+                                    <p className="text-muted text-xs">
+                                      Loading chart…
+                                    </p>
+                                  }
+                                >
+                                  <ChartDisplay
+                                    bare
+                                    data={data}
+                                    charts={[item.chart]}
+                                  />
+                                </Suspense>
+                              </div>
+                            )}
+                            {item.cancelled && (
+                              <p className="text-muted mt-1 text-xs">
+                                Cancelled — this answer was stopped before it
+                                finished.
+                              </p>
+                            )}
+                            {item.truncated && (
+                              <p className="text-warning mt-1 text-xs">
+                                Incomplete — the model stopped before the end of
+                                this answer. Ask it to continue, or ask a
+                                narrower question.
+                              </p>
+                            )}
+                            {item.response && (
+                              <IconButton
+                                label="Copy answer to clipboard"
+                                className="mt-1 -ml-2"
+                                onClick={() =>
+                                  void handleCopy(item.response, i)
+                                }
+                              >
+                                {copiedIndex === i ? (
+                                  <Check
+                                    className="text-success"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <Copy aria-hidden="true" />
+                                )}
+                              </IconButton>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                  {isLoadingCustom && (
+                    <li className="space-y-3">
+                      {pendingPrompt && <Question>{pendingPrompt}</Question>}
+                      {streamingResponse ? (
+                        <MarkdownRenderer
+                          content={streamingResponse}
+                          isStreaming
+                        />
+                      ) : (
+                        <p className="text-ui text-muted animate-pulse">
+                          Analyzing...
+                        </p>
+                      )}
+                    </li>
+                  )}
+                </ol>
+              )}
+            </div>
+
+            <div className="shrink-0 px-3 pb-3">
+              {error && (
+                <Notice tone="danger" className="mb-2">
+                  {error}
+                </Notice>
+              )}
+              <form
+                className="border-line-strong bg-panel focus-within:border-accent rounded-xl border transition-colors"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleCustomAnalysis();
+                }}
+              >
+                <label htmlFor="custom-query-input" className="sr-only">
+                  Ask a question about your data
+                </label>
+                <textarea
+                  id="custom-query-input"
+                  rows={2}
+                  value={customPrompt}
+                  onChange={(e) => setCustomPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter also validates a word being composed (Japanese, Chinese…)
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      void handleCustomAnalysis();
+                    }
+                  }}
+                  placeholder="Ask a question about your data..."
+                  aria-describedby={ai.ready ? "chat-disclosure" : undefined}
+                  className="text-ui placeholder:text-faint block field-sizing-content max-h-40 min-h-14 w-full resize-none bg-transparent px-3 pt-2.5 outline-none disabled:opacity-50"
+                  disabled={disabled || isLoadingCustom || !ai.ready}
+                />
+                <div className="flex items-center justify-between gap-2 p-1.5 pl-3">
+                  <Checkbox
+                    className="text-muted items-center text-xs [&_input]:mt-0"
+                    checked={sendRows}
+                    disabled={isLoadingCustom}
+                    aria-describedby="chat-rows-hint"
+                    onChange={(e) => {
+                      setSendRows(e.target.checked);
+                      saveSendChatRows(e.target.checked);
+                    }}
+                  >
+                    Send rows with my questions
+                  </Checkbox>
+                  <div className="flex items-center gap-1">
+                    {customHistory.length > 0 && !isLoadingCustom && (
+                      <IconButton
+                        variant="danger"
+                        label="Clear chat history"
+                        onClick={() => {
+                          requests.cancel("chat");
+                          clearChat();
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </IconButton>
+                    )}
+                    <IconButton
+                      type="submit"
+                      variant="primary"
+                      label="Send question"
+                      disabled={
+                        disabled ||
+                        isLoadingCustom ||
+                        !customPrompt.trim() ||
+                        !ai.ready
+                      }
+                    >
+                      <ArrowUp aria-hidden="true" />
+                    </IconButton>
                   </div>
-                ) : (
-                  <p className="text-sm text-gray-500">
-                    Ask any question about your data. For example:
-                    <br />
-                    <span className="text-gray-400">
-                      &quot;What is the sales trend?&quot;
-                    </span>
+                </div>
+              </form>
+              {ai.ready && (
+                <div className="text-muted mt-2 space-y-1 px-1 text-[11px] leading-4">
+                  <p id="chat-disclosure">
+                    Sent to{" "}
+                    {apiSettings?.customEndpoint
+                      ? "your custom endpoint"
+                      : (apiSettings?.providerName ?? "your AI provider")}{" "}
+                    with each question: a summary of the file (statistics,
+                    totals, example values and its first 5 rows)
+                    {sendRows &&
+                      (chatRowCount < data.rowCount
+                        ? `, the first ${chatRowCount} of its ${data.rowCount} rows`
+                        : `, all its rows (${data.rowCount})`)}
+                    , and your recent questions and answers.
                   </p>
-                )}
-              </div>
-            )}
-          </div>
+                  <p id="chat-rows-hint">
+                    Totals, averages and counts do not need the rows; questions
+                    about one row or value do.
+                  </p>
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Scrolling content of a tab. */
+function Panel({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+      {children}
+    </div>
+  );
+}
+
+function Empty({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-1 flex-col items-start justify-center gap-4">
+      <div className="max-w-prose">
+        <h3 className="font-semibold">{title}</h3>
+        <p className="text-ui text-muted mt-1 text-pretty">{children}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function Question({ children }: { children: ReactNode }) {
+  return (
+    <p className="bg-selected text-ui ml-auto w-fit max-w-[85%] rounded-xl px-3 py-2 wrap-anywhere whitespace-pre-wrap">
+      {children}
+    </p>
+  );
+}
+
+/** Lines standing for the text to come. */
+function Skeleton() {
+  return (
+    <div role="status" className="animate-pulse space-y-2.5">
+      <span className="sr-only">Analysis in progress</span>
+      {["w-1/3", "w-full", "w-11/12", "w-3/5", "w-1/4", "w-full", "w-4/5"].map(
+        (width, i) => (
+          <div key={i} className={`bg-selected h-3 rounded ${width}`} />
+        ),
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Upload, X } from "lucide-react";
+import { Upload } from "lucide-react";
 import {
   DEFAULT_CSV_SETTINGS,
   type CSVData,
@@ -14,6 +14,10 @@ import {
 } from "~/lib/xlsx-parser";
 import { useDataTask } from "~/lib/use-data-task";
 import type { ImportSource } from "~/lib/data-tasks";
+import { Button } from "./ui/Button";
+import { Checkbox, Field, Select } from "./ui/Field";
+import { Notice } from "./ui/Notice";
+import { cx } from "./ui/cx";
 
 interface FileUploadProps {
   onDataLoaded: (
@@ -22,9 +26,9 @@ interface FileUploadProps {
     source?: ImportSource,
   ) => void;
   csvSettings?: CSVSettings;
-  currentFileName?: string;
   initialFile?: File;
-  embedded?: boolean;
+  /** Name of the dialog around it says what this is: no heading of its own. */
+  untitled?: boolean;
   onClear: () => void;
 }
 
@@ -32,7 +36,7 @@ export function FileUpload({
   onDataLoaded,
   csvSettings = DEFAULT_CSV_SETTINGS,
   initialFile,
-  embedded = false,
+  untitled = false,
   onClear,
 }: FileUploadProps) {
   const [file, setFile] = useState<File | null>(initialFile ?? null);
@@ -62,13 +66,15 @@ export function FileUpload({
     setSheet(undefined);
     setSheets([]);
   };
-  const control =
-    "w-full rounded-lg border border-white/20 bg-gray-900 px-3 py-2 text-sm text-white";
-  return (
-    <div className={embedded ? "space-y-4" : "glass-card space-y-4 p-6"}>
-      {!file ? (
+
+  if (!file)
+    return (
+      <div className="flex flex-col gap-3">
         <label
-          className={`block cursor-pointer rounded-xl border border-dashed p-6 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-violet-500 hover:border-violet-400 sm:p-8 ${dragging ? "border-violet-400 bg-violet-500/10" : "border-white/30"}`}
+          className={cx(
+            "hover:border-faint hover:bg-hover has-focus-visible:outline-accent flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:py-12",
+            dragging ? "border-accent bg-accent-soft" : "border-line-strong",
+          )}
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -80,15 +86,12 @@ export function FileUpload({
             choose(e.dataTransfer.files[0]);
           }}
         >
-          <Upload className="mx-auto mb-3 h-8 w-8 text-violet-400" />
-          <span className="block text-lg font-medium text-white">
-            Drag &amp; drop your CSV or Excel file
+          <span className="font-medium">Drop a CSV or Excel file here</span>
+          <span className="text-ui text-muted">
+            You check the columns and the settings before anything is loaded.
           </span>
-          <span className="mt-1 block text-sm text-gray-400">
-            Preview the data and settings before importing.
-          </span>
-          <span className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white">
-            <Upload aria-hidden="true" className="h-4 w-4" />
+          <span className="bg-primary text-primary-foreground mt-4 inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium">
+            <Upload aria-hidden="true" className="size-4" />
             Choose a file
           </span>
           <input
@@ -102,172 +105,172 @@ export function FileUpload({
             }}
           />
         </label>
-      ) : (
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="min-w-0 truncate font-semibold text-white">
-              Import preview — {file.name}
-            </h3>
-            <button
-              type="button"
-              aria-label="Cancel import"
-              onClick={() => {
-                setFile(null);
-                setSheet(undefined);
-                setSheets([]);
-                onClear();
-              }}
-              className="rounded-lg p-2 hover:bg-white/10"
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+      </div>
+    );
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {!untitled && (
+        <h2 className="min-w-0 truncate font-semibold">
+          Import preview — {file.name}
+        </h2>
+      )}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        {!isXLSXFile(file.name) && (
+          <>
+            <Field label="Delimiter" htmlFor="import-delimiter">
+              <Select
+                id="import-delimiter"
+                aria-label="Import delimiter"
+                value={settings.delimiter}
+                onChange={(e) =>
+                  setSettings({ ...settings, delimiter: e.target.value })
+                }
+              >
+                <option value="">Auto-detect</option>
+                <option value=",">Comma</option>
+                <option value=";">Semicolon</option>
+                <option value={"\t"}>Tab</option>
+                <option value="|">Pipe</option>
+              </Select>
+            </Field>
+            <Field label="Encoding" htmlFor="import-encoding">
+              <Select
+                id="import-encoding"
+                aria-label="Import encoding"
+                value={settings.encoding}
+                onChange={(e) =>
+                  setSettings({ ...settings, encoding: e.target.value })
+                }
+              >
+                <option>UTF-8</option>
+                <option>ISO-8859-1</option>
+                <option>Windows-1252</option>
+              </Select>
+            </Field>
+          </>
+        )}
+        {sheets.length > 0 && (
+          <Field label="Excel sheet" htmlFor="import-sheet">
+            <Select
+              id="import-sheet"
+              className="max-w-60"
+              value={sheet ?? sheets[0]}
+              onChange={(e) => setSheet(e.target.value)}
             >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {!isXLSXFile(file.name) && (
-              <>
-                <label className="text-sm text-gray-300">
-                  Delimiter
-                  <select
-                    aria-label="Import delimiter"
-                    className={control}
-                    value={settings.delimiter}
-                    onChange={(e) =>
-                      setSettings({ ...settings, delimiter: e.target.value })
-                    }
-                  >
-                    <option value="">Auto-detect</option>
-                    <option value=",">Comma</option>
-                    <option value=";">Semicolon</option>
-                    <option value={"\t"}>Tab</option>
-                    <option value="|">Pipe</option>
-                  </select>
-                </label>
-                <label className="text-sm text-gray-300">
-                  Encoding
-                  <select
-                    aria-label="Import encoding"
-                    className={control}
-                    value={settings.encoding}
-                    onChange={(e) =>
-                      setSettings({ ...settings, encoding: e.target.value })
-                    }
-                  >
-                    <option>UTF-8</option>
-                    <option>ISO-8859-1</option>
-                    <option>Windows-1252</option>
-                  </select>
-                </label>
-              </>
-            )}
-            {sheets.length > 0 && (
-              <label className="text-sm text-gray-300">
-                Excel sheet
-                <select
-                  aria-label="Excel sheet"
-                  className={control}
-                  value={sheet ?? sheets[0]}
-                  onChange={(e) => setSheet(e.target.value)}
-                >
-                  {sheets.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label className="flex items-center gap-2 text-sm text-gray-300">
-              <input
-                type="checkbox"
-                checked={settings.hasHeader}
-                onChange={(e) =>
-                  setSettings({ ...settings, hasHeader: e.target.checked })
-                }
-              />
-              First row contains headers
-            </label>
-            <label className="flex items-center gap-2 text-sm text-gray-300">
-              <input
-                type="checkbox"
-                checked={settings.skipEmptyLines}
-                onChange={(e) =>
-                  setSettings({ ...settings, skipEmptyLines: e.target.checked })
-                }
-              />
-              Skip empty rows
-            </label>
-          </div>
-          {task.pending && (
-            <p role="status" className="text-sm text-gray-300">
-              Reading file and preparing preview…
-            </p>
-          )}
-          {task.result && (
-            <>
-              <p className="text-sm text-gray-300">
-                {task.result.data.rowCount} rows ·{" "}
-                {task.result.data.headers.length} columns · first 20 rows shown
-              </p>
-              {task.result.warnings.map((warning) => (
-                <p
-                  role="status"
-                  key={warning}
-                  className="text-sm text-amber-400"
-                >
-                  {warning}
-                </p>
+              {sheets.map((name) => (
+                <option key={name}>{name}</option>
               ))}
-              <div className="max-h-72 overflow-auto rounded-lg border border-white/10">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr>
-                      {task.result.data.headers.map((h) => (
-                        <th
-                          key={h}
-                          className="px-3 py-2 whitespace-nowrap text-gray-300"
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {task.result.data.rows.slice(0, 20).map((row, i) => (
-                      <tr key={i}>
-                        {row.map((cell, j) => (
-                          <td
-                            key={j}
-                            className="max-w-64 truncate px-3 py-1 text-gray-400"
-                            title={cell}
-                          >
-                            {cell}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-          <button
-            type="button"
-            disabled={
-              !task.result || task.pending || !task.result.data.headers.length
+            </Select>
+          </Field>
+        )}
+        <div className="text-ui flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2">
+          <Checkbox
+            checked={settings.hasHeader}
+            onChange={(e) =>
+              setSettings({ ...settings, hasHeader: e.target.checked })
             }
-            onClick={() => {
-              if (task.result && input)
-                onDataLoaded(task.result.data, file.name, input);
-            }}
-            className="rounded-xl bg-violet-600 px-4 py-2 font-medium text-white hover:bg-violet-500 disabled:opacity-50"
           >
-            Import data
-          </button>
-        </>
-      )}
+            First row contains headers
+          </Checkbox>
+          <Checkbox
+            checked={settings.skipEmptyLines}
+            onChange={(e) =>
+              setSettings({ ...settings, skipEmptyLines: e.target.checked })
+            }
+          >
+            Skip empty rows
+          </Checkbox>
+        </div>
+      </div>
+
+      {task.result?.warnings.map((warning) => (
+        <Notice tone="warning" role="status" key={warning}>
+          {warning}
+        </Notice>
+      ))}
       {(error || task.error) && (
-        <p role="alert" className="text-sm text-red-400">
+        <Notice tone="danger" role="alert">
           {error || task.error}
-        </p>
+        </Notice>
       )}
+      {task.result && (
+        <div className="border-line max-h-80 overflow-auto rounded-lg border">
+          <table className="text-ui min-w-full text-left">
+            <thead>
+              <tr>
+                {task.result.data.headers.map((h) => (
+                  <th
+                    key={h}
+                    className="border-line-strong bg-panel sticky top-0 h-8 border-b px-3 font-medium whitespace-nowrap"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {task.result.data.rows.slice(0, 20).map((row, i) => (
+                <tr key={i} className="[&:last-child>td]:border-b-0">
+                  {row.map((cell, j) => (
+                    <td
+                      key={j}
+                      className="border-line text-muted h-7 max-w-64 truncate border-b px-3"
+                      title={cell}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="primary"
+          disabled={
+            !task.result || task.pending || !task.result.data.headers.length
+          }
+          onClick={() => {
+            if (task.result && input)
+              onDataLoaded(task.result.data, file.name, input);
+          }}
+        >
+          Import data
+        </Button>
+        <Button
+          variant="ghost"
+          aria-label="Cancel import"
+          onClick={() => {
+            setFile(null);
+            setSheet(undefined);
+            setSheets([]);
+            onClear();
+          }}
+        >
+          Cancel
+        </Button>
+        {task.pending ? (
+          <p role="status" className="text-muted text-xs">
+            Reading file and preparing preview…
+          </p>
+        ) : (
+          task.result && (
+            <p className="text-muted text-xs tabular-nums">
+              {task.result.data.rowCount} rows ·{" "}
+              {task.result.data.headers.length} columns · first 20 rows shown
+            </p>
+          )
+        )}
+      </div>
     </div>
   );
 }

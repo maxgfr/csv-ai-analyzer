@@ -1,33 +1,33 @@
 "use client";
 
-import { useState, useMemo, useDeferredValue } from "react";
 import {
-  ChevronUp,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Table2,
-} from "lucide-react";
+  useState,
+  useMemo,
+  useDeferredValue,
+  useRef,
+  type ReactNode,
+} from "react";
+import { ChevronUp, ChevronDown, Search } from "lucide-react";
 import { useTableRows } from "~/lib/use-data-task";
 import type { CSVData } from "~/lib/csv-parser";
+import { Input, Select } from "./ui/Field";
+import { Pager } from "./ui/Pager";
+import { cx } from "./ui/cx";
 
 interface DataTableProps {
   data: CSVData;
+  /** Controls next to the search field. */
+  toolbar?: ReactNode;
+  /** Shown under the table, before the page controls. */
+  status?: ReactNode;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  string: "bg-blue-500/20 text-blue-400",
-  number: "bg-green-500/20 text-green-400",
-  date: "bg-purple-500/20 text-purple-400",
-  boolean: "bg-amber-500/20 text-amber-400",
-};
-
-export function DataTable({ data }: DataTableProps) {
+export function DataTable({ data, toolbar, status }: DataTableProps) {
   // By name, so a sort survives columns being added, removed or reordered
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage, setRowsPerPage] = useState(50);
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -57,53 +57,66 @@ export function DataTable({ data }: DataTableProps) {
     setPage(0);
   };
 
+  // The numbers are the rows of the data, as in the list of anomalies: a search
+  // or a sort of this view only would make them wrong
+  const isNumbered = !sort && !deferredQuery.trim();
+  const isNumber = data.headers.map(
+    (_, i) => data.columns[i]?.type === "number",
+  );
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const goTo = (next: number) => {
+    setPage(next);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  };
+
   return (
-    <div className="glass-card flex flex-1 flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-4 px-6 pt-6 pb-4">
-        <div className="rounded-xl border border-violet-500/30 bg-linear-to-br from-violet-500/20 to-indigo-500/20 p-3">
-          <Table2 className="h-6 w-6 text-violet-400" />
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold text-white">Data Preview</h3>
-          <p className="text-sm text-gray-400">
-            {data.rowCount} rows, {data.headers.length} columns
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-line flex flex-wrap items-center gap-1.5 border-b py-2 pr-11 pl-3">
+        <div className="relative max-sm:basis-full sm:w-60">
+          <Search
+            className="text-faint pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            aria-label="Search visible columns"
+            aria-describedby="table-search-hint"
+            title="Search changes this view only. Analyses and exports use every row your filters keep."
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              goTo(0);
+            }}
+            placeholder="Search all rows…"
+            className="w-full pl-8"
+          />
+          <p id="table-search-hint" className="sr-only">
+            Search changes this view only. Analyses and exports use every row
+            your filters keep.
           </p>
         </div>
+        {toolbar}
       </div>
 
-      <div className="px-6 pb-4">
-        <label
-          htmlFor="table-search"
-          className="mb-1 block text-sm text-gray-300"
-        >
-          Search visible columns
-        </label>
-        <input
-          id="table-search"
-          type="search"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(0);
-          }}
-          placeholder="Search all rows…"
-          className="w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-white"
-        />
-        <p className="mt-1 text-xs text-gray-400">
-          Search changes this preview only; analyses and exports use your
-          transformed data.
+      {asyncTask.error && (
+        <p role="alert" className="text-ui text-danger px-3 py-2">
+          {asyncTask.error}
         </p>
-        {asyncTask.pending && <p role="status">Updating table…</p>}
-        {asyncTask.error && <p role="alert">{asyncTask.error}</p>}
-      </div>
-      {/* Table Container */}
-      <div className="flex-1 overflow-auto">
-        <table className="w-full text-sm">
+      )}
+      <div ref={scrollRef} className="min-h-48 flex-1 overflow-auto">
+        <table className="text-ui min-w-full">
           <thead>
-            <tr className="border-b border-white/10">
+            <tr>
+              <th
+                scope="col"
+                className="border-line-strong bg-background sticky top-0 z-10 w-px border-b py-0 pr-2 pl-3"
+              >
+                <span className="sr-only">Row</span>
+              </th>
               {data.headers.map((header, i) => (
                 <th
+                  scope="col"
                   aria-sort={
                     sort?.column === header
                       ? sortDirection === "asc"
@@ -112,31 +125,27 @@ export function DataTable({ data }: DataTableProps) {
                       : "none"
                   }
                   key={`header-${header}-${i}`}
-                  className="px-4 py-3 text-left font-medium text-gray-300"
+                  className="border-line-strong bg-background sticky top-0 z-10 border-b p-0 font-medium"
                 >
                   <button
                     type="button"
                     onClick={() => handleSort(header)}
-                    className="group flex items-center gap-2 transition-colors hover:text-white"
+                    className={cx(
+                      "hover:bg-hover flex h-9 w-full items-center gap-1.5 px-3 whitespace-nowrap focus-visible:-outline-offset-2",
+                      // The name lines up with the numbers under it
+                      isNumber[i] && "flex-row-reverse",
+                    )}
                   >
-                    <span>{header}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-xs ${
-                        TYPE_COLORS[data.columns[i]?.type ?? "string"] ??
-                        TYPE_COLORS.string
-                      }`}
-                    >
+                    <span className="max-w-64 truncate">{header}</span>
+                    <span className="text-faint text-[11px] font-normal">
                       {data.columns[i]?.type ?? "string"}
                     </span>
-                    {sort?.column === header ? (
-                      sortDirection === "asc" ? (
-                        <ChevronUp className="h-4 w-4" />
+                    {sort?.column === header &&
+                      (sortDirection === "asc" ? (
+                        <ChevronUp className="text-accent size-3.5" />
                       ) : (
-                        <ChevronDown className="h-4 w-4" />
-                      )
-                    ) : (
-                      <ChevronUp className="h-4 w-4 opacity-0 group-hover:opacity-30" />
-                    )}
+                        <ChevronDown className="text-accent size-3.5" />
+                      ))}
                   </button>
                 </th>
               ))}
@@ -146,84 +155,81 @@ export function DataTable({ data }: DataTableProps) {
             {!paginatedRows.length && !asyncTask.pending && (
               <tr>
                 <td
-                  colSpan={Math.max(1, data.headers.length)}
-                  className="px-4 py-6"
+                  colSpan={data.headers.length + 1}
+                  className="text-muted px-3 py-8 text-center"
                 >
                   No matching rows
                 </td>
               </tr>
             )}
-            {paginatedRows.map((row, rowIndex) => (
-              <tr
-                key={`row-${currentPage * rowsPerPage + rowIndex}`}
-                className="border-b border-white/5 transition-colors hover:bg-white/5"
-              >
-                {row.map((cell, cellIndex) => (
-                  <td
-                    key={`cell-${currentPage * rowsPerPage + rowIndex}-${cellIndex}`}
-                    className="px-4 py-3 text-gray-400"
-                  >
-                    <span
-                      className="block max-w-[200px] truncate"
-                      title={String(cell)}
-                    >
-                      {cell ?? "—"}
-                    </span>
+            {paginatedRows.map((row, rowIndex) => {
+              const position = currentPage * rowsPerPage + rowIndex;
+              return (
+                <tr key={`row-${position}`} className="group/row">
+                  <td className="border-line text-faint group-hover/row:bg-hover border-b py-0 pr-2 pl-3 text-right text-[11px] tabular-nums select-none">
+                    {isNumbered && position + 1}
                   </td>
-                ))}
-              </tr>
-            ))}
+                  {row.map((cell, cellIndex) => (
+                    <td
+                      key={`cell-${position}-${cellIndex}`}
+                      className={cx(
+                        "border-line group-hover/row:bg-hover h-8 border-b px-3 py-0",
+                        isNumber[cellIndex] && "text-right tabular-nums",
+                      )}
+                    >
+                      {cell === "" || cell == null ? (
+                        <span className="text-faint italic">empty</span>
+                      ) : (
+                        <span
+                          className={cx(
+                            "block max-w-72 truncate",
+                            isNumber[cellIndex] && "ml-auto",
+                          )}
+                          title={String(cell)}
+                        >
+                          {cell}
+                        </span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3">
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-gray-400">Rows per page:</span>
-          <select
-            aria-label="Rows per page"
-            value={rowsPerPage}
-            onChange={(e) => {
-              setRowsPerPage(Number(e.target.value));
-              setPage(0);
-            }}
-            className="rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-sm text-gray-300 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
-          >
-            {[10, 25, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-gray-400">
-            {sortedRows.length ? currentPage * rowsPerPage + 1 : 0}-
-            {Math.min((currentPage + 1) * rowsPerPage, sortedRows.length)} of{" "}
-            {sortedRows.length}
-          </span>
-          <div className="flex gap-1">
-            <button
-              type="button"
-              aria-label="Previous page"
-              onClick={() => setPage(Math.max(0, currentPage - 1))}
-              disabled={currentPage === 0}
-              className="rounded-lg p-1.5 transition-colors hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
+      <div className="border-line flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5">
+        {status}
+        <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+          {asyncTask.pending && (
+            <p role="status" className="text-muted text-xs">
+              Updating table…
+            </p>
+          )}
+          <label className="text-muted flex items-center gap-1.5 text-xs">
+            <span className="max-sm:sr-only">Rows per page</span>
+            <Select
+              size="sm"
+              value={rowsPerPage}
+              onChange={(e) => {
+                setRowsPerPage(Number(e.target.value));
+                goTo(0);
+              }}
             >
-              <ChevronLeft className="h-4 w-4 text-gray-400" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next page"
-              onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
-              disabled={currentPage >= totalPages - 1}
-              className="rounded-lg p-1.5 transition-colors hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent"
-            >
-              <ChevronRight className="h-4 w-4 text-gray-400" />
-            </button>
-          </div>
+              {[10, 25, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <Pager
+            page={currentPage}
+            pageSize={rowsPerPage}
+            total={sortedRows.length}
+            onChange={goTo}
+          />
         </div>
       </div>
     </div>

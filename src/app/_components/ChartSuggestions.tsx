@@ -1,16 +1,19 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  Sparkles,
-  Loader2,
+  ChartArea,
+  ChartColumn,
+  ChartLine,
+  ChartPie,
+  ChartScatter,
   Check,
-  BarChart3,
-  MessageSquare,
-  Send,
+  type LucideIcon,
+  Pencil,
+  Plus,
   RefreshCw,
-  Settings2,
+  Square,
   X,
 } from "lucide-react";
 import { useRequestScope } from "~/lib/use-request-scope";
@@ -26,6 +29,10 @@ import {
   type AggregationType,
 } from "~/lib/ai-service";
 import type { StoredSettings } from "~/lib/storage";
+import { Button, IconButton } from "./ui/Button";
+import { Field, Input, Select } from "./ui/Field";
+import { Notice } from "./ui/Notice";
+import { cx } from "./ui/cx";
 
 interface ChartSuggestionsProps {
   data: CSVData;
@@ -44,22 +51,26 @@ interface ChartSuggestionsProps {
   /** Charts fixed by "Regenerate with AI", by id: they replace the broken ones. */
   repairedCharts?: Record<string, ChartSuggestion>;
   disabled?: boolean;
+  /** The complete analysis started from the top bar is running. */
+  analyzing?: boolean;
+  /** Button that opens the AI settings, shown while no model is set. */
+  connectAction?: ReactNode;
 }
 
-const CHART_ICONS: Record<string, string> = {
-  bar: "📊",
-  line: "📈",
-  pie: "🥧",
-  scatter: "🔵",
-  area: "📉",
+const CHART_ICONS: Record<string, LucideIcon> = {
+  bar: ChartColumn,
+  line: ChartLine,
+  pie: ChartPie,
+  scatter: ChartScatter,
+  area: ChartArea,
 };
 
-const CHART_TYPES: { id: ChartType; name: string; icon: string }[] = [
-  { id: "bar", name: "Bar Chart", icon: "📊" },
-  { id: "line", name: "Line Chart", icon: "📈" },
-  { id: "pie", name: "Pie Chart", icon: "🥧" },
-  { id: "scatter", name: "Scatter Plot", icon: "🔵" },
-  { id: "area", name: "Area Chart", icon: "📉" },
+const CHART_TYPES: { id: ChartType; name: string }[] = [
+  { id: "bar", name: "Bar Chart" },
+  { id: "line", name: "Line Chart" },
+  { id: "pie", name: "Pie Chart" },
+  { id: "scatter", name: "Scatter Plot" },
+  { id: "area", name: "Area Chart" },
 ];
 
 const AGGREGATION_TYPES: {
@@ -93,6 +104,8 @@ export function ChartSuggestions({
   onErrorChange,
   repairedCharts,
   disabled = false,
+  analyzing = false,
+  connectAction,
 }: ChartSuggestionsProps) {
   const requests = useRequestScope(data, apiSettings);
   const [isLoading, setIsLoading] = useState(false);
@@ -191,10 +204,6 @@ export function ChartSuggestions({
     setIsLoading(true);
     setError(null);
     onErrorChange?.(null);
-    toast.loading("Generating Charts", {
-      description: "AI is creating chart suggestions...",
-      id: "chart-gen-toast",
-    });
 
     try {
       const dataSummary = generateDataSummary(data);
@@ -224,7 +233,6 @@ export function ChartSuggestions({
       });
     } catch (err) {
       if (config.signal?.aborted) {
-        toast.dismiss("chart-gen-toast");
         return;
       }
       const errorMessage =
@@ -258,10 +266,6 @@ export function ChartSuggestions({
     setIsCustomLoading(true);
     setError(null);
     onErrorChange?.(null);
-    toast.loading("Creating Custom Chart", {
-      description: "Generating chart from your description...",
-      id: "custom-chart-toast",
-    });
 
     try {
       const dataSummary = generateDataSummary(data);
@@ -304,7 +308,6 @@ export function ChartSuggestions({
       }
     } catch (err) {
       if (config.signal?.aborted) {
-        toast.dismiss("custom-chart-toast");
         return;
       }
       const errorMessage =
@@ -406,449 +409,329 @@ export function ChartSuggestions({
     });
   };
 
+  const hasSuggestions = suggestions.length > 0;
   return (
-    <div className="glass-card animate-fade-in flex flex-1 flex-col p-6">
-      {(isLoading || isCustomLoading) && (
-        <button
-          type="button"
-          onClick={() => {
-            requests.cancelAll();
-            setIsLoading(false);
-            setIsCustomLoading(false);
-            toast.dismiss("chart-gen-toast");
-            toast.dismiss("custom-chart-toast");
-          }}
-          className="mb-4 self-start rounded-lg border border-white/20 px-3 py-2 text-sm"
-        >
-          Stop chart generation
-        </button>
-      )}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="rounded-xl border border-amber-500/30 bg-linear-to-br from-amber-500/20 to-orange-500/20 p-3">
-            <Sparkles className="h-6 w-6 text-amber-400" />
-          </div>
-          <div>
-            <div className="flex items-center gap-3">
-              <div>
-                <h3 className="font-semibold text-white">
-                  AI Chart Suggestions
-                </h3>
-                <p className="text-sm text-gray-400">
-                  Let AI suggest the best charts for your data
-                </p>
-              </div>
-              {/* Show an inline error indicator when chart generation had an error */}
-              {effectiveError && (
-                <div className="ml-2 inline-flex items-center gap-2 rounded-full bg-red-500/10 px-3 py-1 text-sm">
-                  <span className="inline-flex h-2 w-2 rounded-full bg-red-500" />
-                  <span className="text-xs text-red-300">Error</span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {suggestions.length === 0 && (
-          <button
-            type="button"
-            data-card-actions
-            onClick={handleGenerate}
-            disabled={disabled || isLoading || !ai.ready}
-            className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
-              </>
+    <div className="flex flex-col">
+      <div className="border-line flex flex-wrap items-center gap-1.5 border-b px-3 py-2">
+        <Button
+          variant={hasSuggestions ? "secondary" : "primary"}
+          onClick={handleGenerate}
+          disabled={disabled || isLoading || !ai.ready}
+          loading={isLoading}
+          icon={
+            hasSuggestions ? (
+              <RefreshCw aria-hidden="true" />
             ) : (
-              <>
-                <BarChart3 className="h-4 w-4" />
-                Generate Charts
-              </>
-            )}
-          </button>
+              <ChartColumn aria-hidden="true" />
+            )
+          }
+        >
+          {isLoading
+            ? "Generating..."
+            : hasSuggestions
+              ? "Regenerate all"
+              : "Generate Charts"}
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={disabled || !ai.ready}
+          icon={<Pencil aria-hidden="true" />}
+          aria-expanded={showCustomInput}
+          onClick={() => {
+            setShowCustomInput(!showCustomInput);
+            setShowManualCreate(false);
+          }}
+        >
+          Describe a chart
+        </Button>
+        <Button
+          variant="ghost"
+          disabled={disabled}
+          icon={<Plus aria-hidden="true" />}
+          aria-expanded={showManualCreate}
+          onClick={() => {
+            setShowManualCreate(!showManualCreate);
+            setShowCustomInput(false);
+          }}
+        >
+          Pick columns
+        </Button>
+        {(isLoading || isCustomLoading) && (
+          <Button
+            variant="ghost"
+            icon={<Square aria-hidden="true" />}
+            onClick={() => {
+              requests.cancelAll();
+              setIsLoading(false);
+              setIsCustomLoading(false);
+            }}
+          >
+            Stop chart generation
+          </Button>
+        )}
+        {hasSuggestions && (
+          <span className="text-muted ml-auto text-xs tabular-nums">
+            {selectedCharts.size} of {suggestions.length} shown
+          </span>
         )}
       </div>
+
+      {showCustomInput && (
+        <form
+          className="animate-appear border-line bg-panel flex flex-col gap-2 border-b px-4 py-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleCustomChart();
+          }}
+        >
+          <div className="flex flex-wrap gap-2">
+            <Input
+              type="text"
+              aria-label="Describe your chart"
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              placeholder="e.g., Bar chart showing sales by region..."
+              className="min-w-48 flex-1"
+              disabled={isCustomLoading}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isCustomLoading || !customPrompt.trim()}
+              loading={isCustomLoading}
+            >
+              Create from description
+            </Button>
+          </div>
+          <p className="text-muted line-clamp-2 text-xs">
+            Available columns: {data.headers.join(", ")}
+          </p>
+        </form>
+      )}
+
+      {showManualCreate && (
+        <form
+          className="animate-appear border-line bg-panel flex flex-col gap-4 border-b px-4 py-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleManualCreate();
+          }}
+        >
+          <div className="grid max-w-4xl gap-x-4 gap-y-3 sm:grid-cols-2">
+            <Field
+              label="Chart Title *"
+              htmlFor="manual-title"
+              className="sm:col-span-2"
+            >
+              <Input
+                type="text"
+                id="manual-title"
+                value={manualConfig.title}
+                onChange={(e) =>
+                  setManualConfig((prev) => ({
+                    ...prev,
+                    title: e.target.value,
+                  }))
+                }
+                placeholder="e.g., Sales by Region"
+              />
+            </Field>
+            <Field label="Chart Type" htmlFor="manual-type">
+              <Select
+                id="manual-type"
+                value={manualConfig.type}
+                onChange={(e) =>
+                  setManualConfig((prev) => ({
+                    ...prev,
+                    type: e.target.value as ChartType,
+                  }))
+                }
+              >
+                {CHART_TYPES.map((type) => (
+                  <option key={type.id} value={type.id}>
+                    {type.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Aggregation" htmlFor="manual-aggregation">
+              <Select
+                id="manual-aggregation"
+                value={manualConfig.aggregation}
+                onChange={(e) =>
+                  setManualConfig((prev) => ({
+                    ...prev,
+                    aggregation: e.target.value as AggregationType,
+                  }))
+                }
+              >
+                {AGGREGATION_TYPES.map((agg) => (
+                  <option key={agg.id} value={agg.id}>
+                    {agg.name} - {agg.description}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="X Axis (Categories) *" htmlFor="manual-x">
+              <Select
+                id="manual-x"
+                value={manualConfig.xColumn}
+                onChange={(e) =>
+                  setManualConfig((prev) => ({
+                    ...prev,
+                    xColumn: e.target.value,
+                  }))
+                }
+              >
+                <option value="">Select column...</option>
+                {data.headers.map((header) => (
+                  <option key={header} value={header}>
+                    {header}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              label={`Y Axis (Values)${manualConfig.aggregation === "count" ? "" : " *"}`}
+              htmlFor="manual-y"
+              hint={
+                manualConfig.aggregation === "count" &&
+                "Leave empty to count the rows of each X value."
+              }
+            >
+              <Select
+                id="manual-y"
+                value={manualConfig.yColumn}
+                onChange={(e) =>
+                  setManualConfig((prev) => ({
+                    ...prev,
+                    yColumn: e.target.value,
+                  }))
+                }
+              >
+                <option value="">
+                  {manualConfig.aggregation === "count"
+                    ? "(Optional for count)"
+                    : "Select column..."}
+                </option>
+                {data.headers.map((header) => (
+                  <option key={header} value={header}>
+                    {header}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={
+                !manualConfig.title.trim() ||
+                !manualConfig.xColumn ||
+                (manualConfig.aggregation !== "count" && !manualConfig.yColumn)
+              }
+            >
+              Create Chart
+            </Button>
+            <Button variant="ghost" onClick={() => setShowManualCreate(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
 
       {effectiveError && (
-        <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-          <div className="flex items-start gap-3">
-            <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
-            <div className="flex-1">
-              <p className="mb-1 text-sm font-medium text-red-400">
-                Error generating charts
-              </p>
-              <p className="text-sm text-red-300/80">{effectiveError}</p>
-            </div>
-          </div>
-        </div>
+        <Notice
+          tone="danger"
+          role="alert"
+          title="Error generating charts"
+          className="mx-4 mt-4"
+        >
+          {effectiveError}
+        </Notice>
       )}
 
-      {!ai.ready && (
-        <div className="py-6 text-center">
-          <p className="text-gray-400">
-            Configure your API key or custom endpoint to generate AI-powered
-            chart suggestions
-          </p>
-        </div>
-      )}
-
-      <div className="space-y-4">
-        {suggestions.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {suggestions.map((suggestion) => (
-              <div
+      {hasSuggestions ? (
+        <ul aria-label="Suggested charts" className="border-line border-b p-2">
+          {suggestions.map((suggestion) => {
+            const Icon = CHART_ICONS[suggestion.type] ?? ChartColumn;
+            const shown = selectedCharts.has(suggestion.id);
+            return (
+              <li
                 key={suggestion.id}
-                className={`relative rounded-xl border p-4 transition-all duration-200 ${
-                  selectedCharts.has(suggestion.id)
-                    ? "border-amber-500 bg-amber-500/10 ring-2 ring-amber-500/30"
-                    : "border-white/10 bg-white/5 hover:border-white/20"
-                } `}
+                className="hover:bg-hover flex items-center rounded-lg"
               >
                 <button
                   type="button"
+                  aria-pressed={shown}
                   onClick={() => toggleChart(suggestion.id)}
-                  className="w-full text-left"
+                  className="group/pick flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left"
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="text-2xl">
-                      {CHART_ICONS[suggestion.type] ?? "📊"}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-medium text-white">
-                          {suggestion.title}
-                        </h4>
-                        {selectedCharts.has(suggestion.id) && (
-                          <Check className="h-4 w-4 text-amber-400" />
-                        )}
-                      </div>
-                      <p className="mt-1 text-sm text-gray-400">
-                        {suggestion.description}
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-gray-300">
-                          {suggestion.type}
-                        </span>
-                        <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-gray-300">
-                          X: {suggestion.xAxis}
-                        </span>
-                        <span className="rounded bg-white/10 px-2 py-0.5 text-xs text-gray-300">
-                          Y: {suggestion.yAxis}
-                        </span>
-                        {suggestion.aggregation &&
-                          suggestion.aggregation !== "none" && (
-                            <span className="rounded bg-violet-500/20 px-2 py-0.5 text-xs text-violet-300">
-                              {suggestion.aggregation}
-                            </span>
-                          )}
-                      </div>
-                    </div>
-                  </div>
+                  <span className="border-line-strong group-aria-pressed/pick:border-accent group-aria-pressed/pick:bg-accent flex size-4 shrink-0 items-center justify-center rounded border">
+                    {shown && (
+                      <Check
+                        className="text-background size-3"
+                        strokeWidth={3}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                  <Icon
+                    className="text-muted size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+                    <h4
+                      className={cx(
+                        "text-ui truncate font-medium sm:shrink-0",
+                        !shown && "text-muted",
+                      )}
+                    >
+                      {suggestion.title}
+                    </h4>
+                    <span className="text-muted block truncate text-xs">
+                      {suggestion.description}
+                    </span>
+                  </span>
+                  <span className="text-faint hidden max-w-60 shrink-0 truncate text-xs md:block">
+                    {suggestion.yAxis} by {suggestion.xAxis}
+                    {suggestion.aggregation &&
+                      suggestion.aggregation !== "none" &&
+                      `, ${suggestion.aggregation}`}
+                  </span>
                 </button>
-                {/* Remove button */}
-                <button
-                  type="button"
+                <IconButton
+                  variant="danger"
+                  label={`Remove chart ${suggestion.title}`}
                   onClick={() => removeChart(suggestion.id)}
-                  className="absolute top-2 right-2 rounded-lg p-1 text-gray-500 transition-colors hover:bg-white/10 hover:text-red-400"
-                  title="Remove chart"
-                  aria-label={`Remove chart ${suggestion.title}`}
                 >
-                  <span aria-hidden="true">×</span>
-                </button>
-              </div>
-            ))}
+                  <X aria-hidden="true" />
+                </IconButton>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        !showManualCreate &&
+        !showCustomInput && (
+          <div className="flex flex-col items-start gap-4 px-4 py-10 sm:px-8 sm:py-14">
+            <div className="max-w-prose">
+              <h2 className="font-semibold">
+                {isLoading || analyzing ? "Choosing charts" : "No chart yet"}
+              </h2>
+              <p className="text-ui text-muted mt-1 text-pretty">
+                {isLoading || analyzing
+                  ? "Your model is picking the charts that suit this file."
+                  : ai.ready
+                    ? "Generate Charts asks your model which charts suit this file. You can also describe the one you want, or pick its columns yourself."
+                    : "Pick columns draws a chart right away. Connect a model to get suggestions, or to describe a chart in plain words."}
+              </p>
+            </div>
+            {!ai.ready && connectAction}
           </div>
-        )}
-
-        {/* Custom Chart Input */}
-        {showCustomInput ? (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <div className="mb-3 flex items-center gap-3">
-              <MessageSquare className="h-5 w-5 text-violet-400" />
-              <h4 className="font-medium text-white">Describe your chart</h4>
-            </div>
-            <div className="flex gap-3">
-              <input
-                type="text"
-                aria-label="Describe your chart"
-                value={customPrompt}
-                onChange={(e) => setCustomPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void handleCustomChart();
-                  }
-                }}
-                placeholder="e.g., Bar chart showing sales by region..."
-                className="input-field flex-1"
-                disabled={isCustomLoading}
-              />
-              <button
-                type="button"
-                onClick={handleCustomChart}
-                disabled={isCustomLoading || !customPrompt.trim()}
-                aria-label="Create chart from description"
-                className="btn-primary px-4 disabled:opacity-50"
-              >
-                {isCustomLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCustomInput(false);
-                  setCustomPrompt("");
-                }}
-                className="btn-secondary px-4"
-              >
-                Cancel
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-gray-500">
-              Available columns: {data.headers.join(", ")}
-            </p>
-          </div>
-        ) : showManualCreate ? (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Settings2 className="h-5 w-5 text-cyan-400" />
-                <h4 className="font-medium text-white">
-                  Create Chart Manually
-                </h4>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowManualCreate(false)}
-                aria-label="Close manual chart creation"
-                className="rounded-lg p-1 text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {/* Chart Title */}
-              <div className="md:col-span-2">
-                <label
-                  htmlFor="manual-title"
-                  className="mb-1 block text-sm text-gray-400"
-                >
-                  Chart Title *
-                </label>
-                <input
-                  type="text"
-                  id="manual-title"
-                  value={manualConfig.title}
-                  onChange={(e) =>
-                    setManualConfig((prev) => ({
-                      ...prev,
-                      title: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g., Sales by Region"
-                  className="input-field w-full"
-                />
-              </div>
-
-              {/* Chart Type */}
-              <div>
-                <label
-                  htmlFor="manual-type"
-                  className="mb-1 block text-sm text-gray-400"
-                >
-                  Chart Type
-                </label>
-                <select
-                  id="manual-type"
-                  value={manualConfig.type}
-                  onChange={(e) =>
-                    setManualConfig((prev) => ({
-                      ...prev,
-                      type: e.target.value as ChartType,
-                    }))
-                  }
-                  className="input-field w-full"
-                >
-                  {CHART_TYPES.map((type) => (
-                    <option key={type.id} value={type.id}>
-                      {type.icon} {type.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Aggregation */}
-              <div>
-                <label
-                  htmlFor="manual-aggregation"
-                  className="mb-1 block text-sm text-gray-400"
-                >
-                  Aggregation
-                </label>
-                <select
-                  id="manual-aggregation"
-                  value={manualConfig.aggregation}
-                  onChange={(e) =>
-                    setManualConfig((prev) => ({
-                      ...prev,
-                      aggregation: e.target.value as AggregationType,
-                    }))
-                  }
-                  className="input-field w-full"
-                >
-                  {AGGREGATION_TYPES.map((agg) => (
-                    <option key={agg.id} value={agg.id}>
-                      {agg.name} - {agg.description}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* X Column */}
-              <div>
-                <label
-                  htmlFor="manual-x"
-                  className="mb-1 block text-sm text-gray-400"
-                >
-                  X Axis (Categories) *
-                </label>
-                <select
-                  id="manual-x"
-                  value={manualConfig.xColumn}
-                  onChange={(e) =>
-                    setManualConfig((prev) => ({
-                      ...prev,
-                      xColumn: e.target.value,
-                    }))
-                  }
-                  className="input-field w-full"
-                >
-                  <option value="">Select column...</option>
-                  {data.headers.map((header) => (
-                    <option key={header} value={header}>
-                      {header}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Y Column */}
-              <div>
-                <label
-                  htmlFor="manual-y"
-                  className="mb-1 block text-sm text-gray-400"
-                >
-                  Y Axis (Values) {manualConfig.aggregation !== "count" && "*"}
-                </label>
-                <select
-                  id="manual-y"
-                  value={manualConfig.yColumn}
-                  onChange={(e) =>
-                    setManualConfig((prev) => ({
-                      ...prev,
-                      yColumn: e.target.value,
-                    }))
-                  }
-                  className="input-field w-full"
-                >
-                  <option value="">
-                    {manualConfig.aggregation === "count"
-                      ? "(Optional for count)"
-                      : "Select column..."}
-                  </option>
-                  {data.headers.map((header) => (
-                    <option key={header} value={header}>
-                      {header}
-                    </option>
-                  ))}
-                </select>
-                {manualConfig.aggregation === "count" && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Optional: leave empty to count occurrences of X values
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowManualCreate(false)}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleManualCreate}
-                disabled={
-                  !manualConfig.title.trim() ||
-                  !manualConfig.xColumn ||
-                  (manualConfig.aggregation !== "count" &&
-                    !manualConfig.yColumn)
-                }
-                className="btn-primary disabled:opacity-50"
-              >
-                <Check className="mr-2 h-4 w-4" />
-                Create Chart
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex gap-3">
-            <button
-              type="button"
-              disabled={disabled || !ai.ready}
-              onClick={() => setShowCustomInput(true)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 p-4 text-gray-400 transition-all hover:border-violet-500/50 hover:bg-violet-500/5 hover:text-violet-400"
-            >
-              <MessageSquare className="h-4 w-4" />
-              AI Chart from description
-            </button>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => setShowManualCreate(true)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 p-4 text-gray-400 transition-all hover:border-cyan-500/50 hover:bg-cyan-500/5 hover:text-cyan-400"
-            >
-              <Settings2 className="h-4 w-4" />
-              Manual column selection
-            </button>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between border-t border-white/10 pt-4">
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={disabled || isLoading || !ai.ready}
-            className="btn-secondary inline-flex items-center gap-2 text-sm"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="h-4 w-4" />
-                Regenerate
-              </>
-            )}
-          </button>
-          <span className="text-sm text-gray-400">
-            {selectedCharts.size} chart{selectedCharts.size !== 1 ? "s" : ""}{" "}
-            selected
-          </span>
-        </div>
-      </div>
+        )
+      )}
     </div>
   );
 }

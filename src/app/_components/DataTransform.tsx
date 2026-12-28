@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  type ReactNode,
+} from "react";
 import {
   Filter,
   Columns3,
@@ -9,9 +15,6 @@ import {
   ArrowDownUp,
   Download,
   Undo2,
-  AlertTriangle,
-  ChevronDown,
-  SlidersHorizontal,
 } from "lucide-react";
 import { useDataTask } from "~/lib/use-data-task";
 import {
@@ -21,6 +24,10 @@ import {
 } from "~/lib/data-operations";
 import type { CSVData } from "~/lib/csv-parser";
 import { downloadCSV, toCSV } from "~/lib/download";
+import { Badge } from "./ui/Badge";
+import { Button, IconButton } from "./ui/Button";
+import { Input, Select } from "./ui/Field";
+import { Notice } from "./ui/Notice";
 
 interface DataTransformProps {
   data: CSVData;
@@ -163,319 +170,238 @@ export function DataTransform({
 
   const activeFiltersCount = filters.filter(isActiveFilter).length;
 
+  const hiddenCount = excludedColumns.size;
+  const sections: {
+    id: Section;
+    label: string;
+    icon: ReactNode;
+    /** What is applied, shown on the button. */
+    state: string | number | false | null;
+  }[] = [
+    {
+      id: "columns",
+      label: "Columns",
+      icon: <Columns3 aria-hidden="true" />,
+      state: hiddenCount > 0 && `${hiddenCount} hidden`,
+    },
+    {
+      id: "sort",
+      label: "Sort",
+      icon: <ArrowDownUp aria-hidden="true" />,
+      state:
+        sortConfig &&
+        `${sortConfig.column}, ${sortConfig.direction === "asc" ? "ascending" : "descending"}`,
+    },
+    {
+      id: "filters",
+      label: "Filters",
+      icon: <Filter aria-hidden="true" />,
+      state: activeFiltersCount > 0 && activeFiltersCount,
+    },
+  ];
+
+  // A fragment: the buttons sit in the toolbar of the table, and what they open
+  // takes the whole width under it
   return (
-    <div className="glass-card animate-fade-in flex flex-1 flex-col p-6">
+    <>
+      {sections.map(({ id, label, icon, state }) => (
+        <Button
+          key={id}
+          variant="ghost"
+          icon={icon}
+          aria-label={state ? `${label}: ${state}` : label}
+          aria-expanded={openSections.has(id)}
+          onClick={() => toggleSection(id)}
+        >
+          {label}
+          {state && (
+            <Badge tone="accent" className="max-w-40">
+              <span className="truncate">{state}</span>
+            </Badge>
+          )}
+        </Button>
+      ))}
+      {hasTransforms && (
+        <>
+          <Button
+            variant="ghost"
+            icon={<Undo2 aria-hidden="true" />}
+            onClick={resetAll}
+          >
+            Reset
+          </Button>
+          <p className="text-muted text-xs tabular-nums">
+            {transformedData?.rowCount ?? "…"} of {data.rowCount} rows
+          </p>
+        </>
+      )}
+      <Button
+        variant="ghost"
+        icon={<Download aria-hidden="true" />}
+        disabled={!transformedData}
+        onClick={handleExport}
+        className="sm:ml-auto"
+      >
+        <span className="max-sm:sr-only">Export CSV</span>
+      </Button>
+
       {asyncTask.pending && (
-        <p role="status" className="mb-3 text-sm text-gray-300">
+        <p role="status" className="text-muted order-last basis-full text-xs">
           Applying transforms…
         </p>
       )}
       {asyncTask.error && (
-        <p role="alert" className="mb-3 text-sm text-red-400">
+        <Notice tone="danger" role="alert" className="order-last basis-full">
           {asyncTask.error}
-        </p>
+        </Notice>
       )}
-      {/* Header */}
-      <div className="mb-4 flex items-center gap-4">
-        <div className="rounded-xl border border-fuchsia-500/30 bg-linear-to-br from-fuchsia-500/20 to-pink-500/20 p-3">
-          <SlidersHorizontal className="h-6 w-6 text-fuchsia-400" />
+
+      {openSections.has("columns") && (
+        <div
+          role="group"
+          aria-label="Visible columns"
+          className="animate-appear border-line order-last flex max-h-32 basis-full flex-wrap gap-1 overflow-y-auto border-t pt-2"
+        >
+          {data.headers.map((header) => (
+            <button
+              key={header}
+              type="button"
+              onClick={() => toggleColumn(header)}
+              aria-pressed={!excludedColumns.has(header)}
+              title={
+                excludedColumns.has(header)
+                  ? "Show this column"
+                  : "Hide this column"
+              }
+              className="border-line-strong text-faint hover:bg-hover aria-pressed:text-foreground h-6 max-w-60 truncate rounded-md border border-dashed px-2 text-xs line-through transition-colors aria-pressed:border-solid aria-pressed:no-underline pointer-coarse:h-9"
+            >
+              {header}
+            </button>
+          ))}
         </div>
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-white">Data Transforms</h3>
-            {hasTransforms && (
-              <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-xs font-medium text-fuchsia-400">
-                Active
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-gray-400">
-            Filter, sort, and reshape your data
+      )}
+
+      {openSections.has("sort") && (
+        <div className="animate-appear border-line order-last flex basis-full flex-wrap items-center gap-1.5 border-t pt-2">
+          <Select
+            aria-label="Sort by"
+            className="max-w-60"
+            value={sortConfig?.column ?? ""}
+            onChange={(e) =>
+              setSortConfig(
+                e.target.value
+                  ? {
+                      column: e.target.value,
+                      direction: sortConfig?.direction ?? "asc",
+                    }
+                  : null,
+              )
+            }
+          >
+            <option value="">No sort</option>
+            {data.headers.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </Select>
+          {sortConfig && (
+            <Select
+              aria-label="Sort direction"
+              value={sortConfig.direction}
+              onChange={(e) =>
+                setSortConfig({
+                  ...sortConfig,
+                  direction: e.target.value as "asc" | "desc",
+                })
+              }
+            >
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </Select>
+          )}
+          <p className="text-muted text-xs">
+            Also applies to the export and the analyses.
           </p>
         </div>
-        {hasTransforms && (
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-400">
-              <span className="font-mono text-fuchsia-400">
-                {transformedData?.rowCount}
-              </span>{" "}
-              / <span className="font-mono">{data.rowCount}</span> rows
-            </span>
-            <button
-              onClick={resetAll}
-              className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
-              title="Reset all transforms"
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-              Reset
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
-      {/* Active transforms summary pills */}
-      {hasTransforms &&
-        !openSections.has("columns") &&
-        !openSections.has("sort") &&
-        !openSections.has("filters") && (
-          <div className="mb-4 flex flex-wrap gap-2">
-            {excludedColumns.size > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-500/20 bg-fuchsia-500/10 px-2.5 py-1 text-xs text-fuchsia-300">
-                <Columns3 className="h-3 w-3" />
-                {excludedColumns.size} column
-                {excludedColumns.size > 1 ? "s" : ""} hidden
+      {openSections.has("filters") && (
+        <div className="animate-appear border-line order-last flex basis-full flex-col items-start gap-1.5 border-t pt-2">
+          {filters.map((filter, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted w-10 text-xs">
+                {i === 0 ? "Where" : "and"}
               </span>
-            )}
-            {sortConfig && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-500/20 bg-fuchsia-500/10 px-2.5 py-1 text-xs text-fuchsia-300">
-                <ArrowDownUp className="h-3 w-3" />
-                {sortConfig.column} {sortConfig.direction === "asc" ? "↑" : "↓"}
-              </span>
-            )}
-            {activeFiltersCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-fuchsia-500/20 bg-fuchsia-500/10 px-2.5 py-1 text-xs text-fuchsia-300">
-                <Filter className="h-3 w-3" />
-                {activeFiltersCount} filter{activeFiltersCount > 1 ? "s" : ""}
-              </span>
-            )}
-          </div>
-        )}
-
-      {/* Accordion sections */}
-      <div className="space-y-3">
-        {/* Columns section */}
-        <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
-          <button
-            onClick={() => toggleSection("columns")}
-            aria-expanded={openSections.has("columns")}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5"
-          >
-            <Columns3 className="h-4 w-4 text-gray-400" />
-            <span className="flex-1 text-sm font-medium text-gray-300">
-              Columns
-            </span>
-            {excludedColumns.size > 0 && (
-              <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-xs text-fuchsia-400">
-                {data.headers.length - excludedColumns.size}/
-                {data.headers.length}
-              </span>
-            )}
-            <ChevronDown
-              className={`h-4 w-4 text-gray-500 transition-transform ${
-                openSections.has("columns") ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-          {openSections.has("columns") && (
-            <div className="border-t border-white/5 px-4 py-3">
-              <div className="flex flex-wrap gap-1.5">
-                {data.headers.map((header) => (
-                  <button
-                    key={header}
-                    onClick={() => toggleColumn(header)}
-                    aria-pressed={!excludedColumns.has(header)}
-                    className={`rounded-lg px-2.5 py-1 text-xs transition-colors ${
-                      excludedColumns.has(header)
-                        ? "border border-red-500/20 bg-red-500/10 text-red-400 line-through"
-                        : "border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10"
-                    }`}
-                  >
-                    {header}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Sort section */}
-        <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
-          <button
-            onClick={() => toggleSection("sort")}
-            aria-expanded={openSections.has("sort")}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5"
-          >
-            <ArrowDownUp className="h-4 w-4 text-gray-400" />
-            <span className="flex-1 text-sm font-medium text-gray-300">
-              Sort
-            </span>
-            {sortConfig && (
-              <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-xs text-fuchsia-400">
-                {sortConfig.column} {sortConfig.direction === "asc" ? "↑" : "↓"}
-              </span>
-            )}
-            <ChevronDown
-              className={`h-4 w-4 text-gray-500 transition-transform ${
-                openSections.has("sort") ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-          {openSections.has("sort") && (
-            <div className="border-t border-white/5 px-4 py-3">
-              <div className="flex gap-2">
-                <select
-                  aria-label="Sort by"
-                  value={sortConfig?.column ?? ""}
-                  onChange={(e) =>
-                    setSortConfig(
-                      e.target.value
-                        ? {
-                            column: e.target.value,
-                            direction: sortConfig?.direction ?? "asc",
-                          }
-                        : null,
-                    )
-                  }
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
-                >
-                  <option value="">No sort</option>
-                  {data.headers.map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
-                {sortConfig && (
-                  <select
-                    aria-label="Sort direction"
-                    value={sortConfig.direction}
-                    onChange={(e) =>
-                      setSortConfig({
-                        ...sortConfig,
-                        direction: e.target.value as "asc" | "desc",
-                      })
-                    }
-                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
-                  >
-                    <option value="asc">Ascending</option>
-                    <option value="desc">Descending</option>
-                  </select>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Filters section */}
-        <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
-          <button
-            onClick={() => toggleSection("filters")}
-            aria-expanded={openSections.has("filters")}
-            className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5"
-          >
-            <Filter className="h-4 w-4 text-gray-400" />
-            <span className="flex-1 text-sm font-medium text-gray-300">
-              Filters
-            </span>
-            {activeFiltersCount > 0 && (
-              <span className="rounded-full bg-fuchsia-500/20 px-2 py-0.5 text-xs text-fuchsia-400">
-                {activeFiltersCount}
-              </span>
-            )}
-            <ChevronDown
-              className={`h-4 w-4 text-gray-500 transition-transform ${
-                openSections.has("filters") ? "rotate-180" : ""
-              }`}
-            />
-          </button>
-          {openSections.has("filters") && (
-            <div className="space-y-2 border-t border-white/5 px-4 py-3">
-              {filters.length > 1 && (
-                <p className="text-xs text-gray-500">
-                  All conditions must match (AND)
-                </p>
-              )}
-              {filters.map((filter, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label={`Filter ${i + 1} column`}
-                    value={filter.column}
-                    onChange={(e) =>
-                      updateFilter(i, { column: e.target.value })
-                    }
-                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
-                  >
-                    {data.headers.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label={`Filter ${i + 1} condition`}
-                    value={filter.operator}
-                    onChange={(e) =>
-                      updateFilter(i, {
-                        operator: e.target.value as ColumnFilter["operator"],
-                      })
-                    }
-                    className="rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
-                  >
-                    <option value="contains">contains</option>
-                    <option value="eq">equals</option>
-                    <option value="neq">not equals</option>
-                    <option value="gt">greater than</option>
-                    <option value="lt">less than</option>
-                    <option value="empty">is empty</option>
-                    <option value="not_empty">is not empty</option>
-                  </select>
-                  {filter.operator !== "empty" &&
-                    filter.operator !== "not_empty" && (
-                      <input
-                        type="text"
-                        aria-label={`Filter ${i + 1} value`}
-                        value={filter.value}
-                        onChange={(e) =>
-                          updateFilter(i, { value: e.target.value })
-                        }
-                        placeholder={
-                          filter.operator === "gt" || filter.operator === "lt"
-                            ? "Number..."
-                            : "Value..."
-                        }
-                        className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder-gray-500 focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/50 focus:outline-none"
-                      />
-                    )}
-                  <button
-                    aria-label={`Remove filter ${i + 1}`}
-                    onClick={() => removeFilter(i)}
-                    className="rounded-lg p-1.5 text-gray-500 hover:bg-red-500/10 hover:text-red-400"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={addFilter}
-                className="flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+              <Select
+                aria-label={`Filter ${i + 1} column`}
+                className="max-w-44"
+                value={filter.column}
+                onChange={(e) => updateFilter(i, { column: e.target.value })}
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add filter
-              </button>
+                {data.headers.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label={`Filter ${i + 1} condition`}
+                value={filter.operator}
+                onChange={(e) =>
+                  updateFilter(i, {
+                    operator: e.target.value as ColumnFilter["operator"],
+                  })
+                }
+              >
+                <option value="contains">contains</option>
+                <option value="eq">equals</option>
+                <option value="neq">not equals</option>
+                <option value="gt">greater than</option>
+                <option value="lt">less than</option>
+                <option value="empty">is empty</option>
+                <option value="not_empty">is not empty</option>
+              </Select>
+              {filter.operator !== "empty" &&
+                filter.operator !== "not_empty" && (
+                  <Input
+                    type="text"
+                    aria-label={`Filter ${i + 1} value`}
+                    className="w-44"
+                    value={filter.value}
+                    onChange={(e) => updateFilter(i, { value: e.target.value })}
+                    placeholder={
+                      filter.operator === "gt" || filter.operator === "lt"
+                        ? "Number..."
+                        : "Value..."
+                    }
+                  />
+                )}
+              <IconButton
+                variant="danger"
+                label={`Remove filter ${i + 1}`}
+                onClick={() => removeFilter(i)}
+              >
+                <X aria-hidden="true" />
+              </IconButton>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Empty rows warning */}
-      {hasTransforms && transformedData?.rowCount === 0 && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          No rows match your current filters. Try adjusting your conditions.
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Plus aria-hidden="true" />}
+            onClick={addFilter}
+          >
+            Add filter
+          </Button>
         </div>
       )}
 
-      {/* Export */}
-      <div className="mt-auto border-t border-white/5 pt-4">
-        <button
-          disabled={!transformedData}
-          onClick={handleExport}
-          className="flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <Download className="h-4 w-4" />
-          Export CSV
-        </button>
-      </div>
-    </div>
+      {hasTransforms && transformedData?.rowCount === 0 && (
+        <Notice tone="warning" className="order-last basis-full">
+          No rows match your current filters. Try adjusting your conditions.
+        </Notice>
+      )}
+    </>
   );
 }

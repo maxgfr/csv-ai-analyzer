@@ -150,15 +150,15 @@ export function generateWebTrafficDataset(): SampleDataset {
 }
 
 export const SAMPLE_DATASETS = [
-  { id: "sales", name: "📊 Sales Data", generator: generateSalesDataset },
+  { id: "sales", name: "Sales data", generator: generateSalesDataset },
   {
     id: "employees",
-    name: "👥 Employee Data",
+    name: "Employee data",
     generator: generateEmployeeDataset,
   },
   {
     id: "traffic",
-    name: "🌐 Web Traffic",
+    name: "Web traffic",
     generator: generateWebTrafficDataset,
   },
 ] as const;

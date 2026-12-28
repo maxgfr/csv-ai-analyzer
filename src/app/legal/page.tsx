@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Shield, Database, Lock, ExternalLink } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { SiteFooter } from "../_components/SiteFooter";
 
 const description =
   "What CSV AI Analyzer keeps in your browser, what an AI provider receives when you use an AI feature, and how your API key is stored.";
@@ -24,39 +25,34 @@ export const metadata: Metadata = {
 
 export default function LegalPage() {
   return (
-    <main className="min-h-screen p-4 md:p-8">
-      <div className="mx-auto max-w-3xl">
+    <>
+      <main className="mx-auto max-w-2xl px-4 py-8 text-[0.9375rem] leading-relaxed text-pretty sm:px-6">
         {/* Back Button */}
         <Link
           href="/"
-          className="mb-8 inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white"
+          className="text-ui text-muted hover:bg-hover hover:text-foreground -ml-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to App
         </Link>
 
-        <h1 className="mb-8 bg-gradient-to-r from-(--text-primary) to-(--text-secondary) bg-clip-text text-4xl font-bold text-transparent">
+        <h1 className="mt-10 mb-10 text-3xl font-semibold tracking-tight">
           Legal & Privacy
         </h1>
 
-        <div className="space-y-8">
+        <div className="space-y-10">
           {/* Privacy Section */}
-          <section className="glass-card p-6">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/20 p-2">
-                <Shield className="h-5 w-5 text-emerald-400" />
-              </div>
-              <h2 className="text-xl font-semibold">Privacy Policy</h2>
-            </div>
-            <div className="space-y-4 text-gray-300">
+          <section>
+            <h2 className="text-lg font-semibold">Privacy Policy</h2>
+            <div className="text-muted mt-3 space-y-3">
               <p>
                 CSV AI Analyzer is designed with privacy as a core principle. We
                 believe your data is yours and should stay that way.
               </p>
-              <h3 className="mt-4 font-medium text-white">
+              <h3 className="text-foreground font-medium">
                 What we DON&apos;T store:
               </h3>
-              <ul className="list-inside list-disc space-y-1 text-gray-400">
+              <ul className="list-disc space-y-1.5 pl-5">
                 <li>Your CSV files or any data you upload</li>
                 <li>Your API keys on our servers</li>
                 <li>Analysis results or chat history</li>
@@ -66,47 +62,37 @@ export default function LegalPage() {
           </section>
 
           {/* Data Processing Section */}
-          <section className="glass-card p-6">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="rounded-lg border border-blue-500/30 bg-blue-500/20 p-2">
-                <Database className="h-5 w-5 text-blue-400" />
-              </div>
-              <h2 className="text-xl font-semibold">
-                How Your Data is Processed
-              </h2>
-            </div>
-            <div className="space-y-4 text-gray-300">
+          <section>
+            <h2 className="text-lg font-semibold">
+              How Your Data is Processed
+            </h2>
+            <div className="text-muted mt-3 space-y-3">
               <p>
-                All data processing happens{" "}
-                <strong className="text-white">100% in your browser</strong>.
-                Here&apos;s how it works:
+                Your file is read, filtered and charted{" "}
+                <strong className="text-foreground font-medium">
+                  in your browser
+                </strong>
+                . Only an AI feature sends part of it elsewhere:
               </p>
-              <ol className="list-inside list-decimal space-y-2 text-gray-400">
+              <ol className="list-decimal space-y-1.5 pl-5">
+                <li>You open a file: it stays in your browser&apos;s memory</li>
                 <li>
-                  You upload a CSV file → it stays in your browser&apos;s memory
-                </li>
-                <li>
-                  When you use an AI feature → a summary and, for some features,
+                  When you use an AI feature, a summary and, for some features,
                   rows of the file are sent to the AI provider (listed below)
                 </li>
                 <li>
-                  Your API key stays in your browser (see below) → it is sent
+                  Your API key stays in your browser (see below): it is sent
                   only to the AI provider you chose, never to us
                 </li>
-                <li>When you close the browser tab → all data is gone</li>
+                <li>When you close the browser tab, all data is gone</li>
               </ol>
             </div>
           </section>
 
           {/* Third Party Section */}
-          <section className="glass-card p-6">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="rounded-lg border border-violet-500/30 bg-violet-500/20 p-2">
-                <ExternalLink className="h-5 w-5 text-violet-400" />
-              </div>
-              <h2 className="text-xl font-semibold">Third-Party Services</h2>
-            </div>
-            <div className="space-y-4 text-gray-300">
+          <section>
+            <h2 className="text-lg font-semibold">Third-Party Services</h2>
+            <div className="text-muted mt-3 space-y-3">
               <p>
                 When you use AI features, your browser sends requests directly
                 to the AI provider you selected in the API settings (OpenAI,
@@ -114,7 +100,7 @@ export default function LegalPage() {
                 own custom endpoint). Depending on the feature, a request
                 contains:
               </p>
-              <ul className="list-inside list-disc space-y-1 text-gray-400">
+              <ul className="list-disc space-y-1.5 pl-5">
                 <li>
                   Summary, charts and suggested questions (requested when you
                   open the chat): column names and types, per-column statistics,
@@ -132,7 +118,7 @@ export default function LegalPage() {
                 </li>
                 <li>Your API key, in the request headers</li>
               </ul>
-              <p className="text-sm text-gray-400">
+              <p>
                 Long cell values are cut to 200 characters. These requests are
                 processed under your provider&apos;s own terms and privacy
                 policy; review its data retention rules before analyzing
@@ -143,25 +129,20 @@ export default function LegalPage() {
           </section>
 
           {/* API Key Security */}
-          <section className="glass-card p-6">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/20 p-2">
-                <Lock className="h-5 w-5 text-amber-400" />
-              </div>
-              <h2 className="text-xl font-semibold">API Key Security</h2>
-            </div>
-            <div className="space-y-4 text-gray-300">
+          <section>
+            <h2 className="text-lg font-semibold">API Key Security</h2>
+            <div className="text-muted mt-3 space-y-3">
               <p>This site uses no cookies. What it stores in your browser:</p>
-              <ul className="list-inside list-disc space-y-1 text-gray-400">
+              <ul className="list-disc space-y-1.5 pl-5">
                 <li>
                   Your API key, never in clear text: it is encrypted with
                   XChaCha20-Poly1305 (through the pqbox library) under a random
                   256-bit key kept in{" "}
-                  <code className="rounded bg-white/10 px-1 text-xs">
+                  <code className="bg-selected text-foreground rounded px-1 text-xs">
                     IndexedDB
                   </code>
                   . The encrypted key stays in{" "}
-                  <code className="rounded bg-white/10 px-1 text-xs">
+                  <code className="bg-selected text-foreground rounded px-1 text-xs">
                     sessionStorage
                   </code>{" "}
                   for the current tab only, erased when you close it. If you
@@ -170,7 +151,7 @@ export default function LegalPage() {
                 </li>
                 <li>
                   Preferences, in{" "}
-                  <code className="rounded bg-white/10 px-1 text-xs">
+                  <code className="bg-selected text-foreground rounded px-1 text-xs">
                     localStorage
                   </code>
                   : provider, model, response language, custom endpoint, theme,
@@ -193,20 +174,20 @@ export default function LegalPage() {
           </section>
 
           {/* Contact */}
-          <section className="glass-card p-6">
-            <h2 className="mb-4 text-xl font-semibold">Contact</h2>
-            <p className="text-gray-300">
+          <section>
+            <h2 className="text-lg font-semibold">Contact</h2>
+            <p className="text-muted mt-3">
               If you have any questions about our privacy practices, please open
               an issue on our GitHub repository.
             </p>
           </section>
 
-          {/* Footer */}
-          <p className="py-8 text-center text-sm text-gray-500">
+          <p className="text-ui text-faint pb-10">
             Last updated: December 2026
           </p>
         </div>
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

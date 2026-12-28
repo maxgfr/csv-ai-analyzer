@@ -311,10 +311,10 @@ function addSectionTitle(doc: jsPDF, title: string, y: number): number {
   }
   doc.setFontSize(14);
   setFont(doc, "bold");
-  doc.setTextColor(79, 70, 229); // violet-600
+  doc.setTextColor(24, 24, 27);
   doc.text(title, MARGIN, y);
   // Underline
-  doc.setDrawColor(79, 70, 229);
+  doc.setDrawColor(24, 24, 27);
   doc.setLineWidth(0.5);
   doc.line(MARGIN, y + 1.5, MARGIN + doc.getTextWidth(title), y + 1.5);
   return y + 10;
@@ -386,7 +386,7 @@ export async function exportToPDF(
   });
 
   // ─── Title page header ───
-  doc.setFillColor(79, 70, 229);
+  doc.setFillColor(24, 24, 27);
   doc.rect(0, 0, PAGE_WIDTH, 45, "F");
 
   doc.setFontSize(22);
@@ -590,7 +590,7 @@ export async function exportToPDF(
         textColor: [30, 30, 30],
       },
       headStyles: {
-        fillColor: [79, 70, 229],
+        fillColor: [24, 24, 27],
         textColor: [255, 255, 255],
         fontStyle: "bold",
       },
@@ -620,7 +620,7 @@ export async function exportToPDF(
       // Question
       doc.setFontSize(10);
       setFont(doc, "bold");
-      doc.setTextColor(79, 70, 229);
+      doc.setTextColor(24, 24, 27);
       const qLines = doc.splitTextToSize(
         `Q${i + 1}: ${item.prompt}`,
         CONTENT_WIDTH - 4,
@@ -865,7 +865,7 @@ export async function exportChartsPDF(
   });
 
   // Header
-  doc.setFillColor(79, 70, 229);
+  doc.setFillColor(24, 24, 27);
   doc.rect(0, 0, PAGE_WIDTH, 35, "F");
   doc.setFontSize(18);
   setFont(doc, "bold");

@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Hero } from "./Hero";
-import { FeaturesGrid } from "./FeaturesGrid";
-import { HowItWorks } from "./HowItWorks";
-import { generateDatasetById } from "~/lib/sample-data";
+import Image from "next/image";
+import { FileUpload } from "../FileUpload";
+import { GithubIcon } from "../GithubIcon";
+import { APIKeyButton } from "../APIKeySettings";
+import { SiteFooter } from "../SiteFooter";
+import { ThemeToggle } from "../ThemeToggle";
+import { Button } from "../ui/Button";
+import { Logo } from "../ui/Logo";
+import { generateDatasetById, SAMPLE_DATASETS } from "~/lib/sample-data";
 import { inferColumnType } from "~/lib/csv-parser";
 import type { ImportSource } from "~/lib/data-tasks";
 import type { CSVData, CSVSettings } from "~/lib/csv-parser";
@@ -13,8 +17,6 @@ import type { StoredSettings } from "~/lib/storage";
 interface LandingPageProps {
   csvSettings: CSVSettings;
   apiSettings: StoredSettings | null;
-  currentFileName: string | undefined;
-  onSettingsChange: (settings: CSVSettings) => void;
   onApiSettingsChange: (settings: StoredSettings | null) => void;
   onClearFile: () => void;
   onDataLoaded: (
@@ -24,100 +26,190 @@ interface LandingPageProps {
   ) => void;
 }
 
+/** What each feature needs and sends; the privacy page has the details. */
+const FEATURES = [
+  {
+    name: "Read and clean",
+    does: "Sort, search and filter the table, count missing values and repeated rows, compare two files, build charts, export the rows you kept.",
+    model: "Not needed",
+    sent: "Nothing",
+  },
+  {
+    name: "Summary and suggested charts",
+    does: "The main findings in a few lines, and the charts worth drawing.",
+    model: "Needed",
+    sent: "Column names, statistics, a few example values and the first 5 rows",
+  },
+  {
+    name: "Anomalies",
+    does: "Values that look wrong, each with its row, its column and the reason.",
+    model: "Needed",
+    sent: "The same, and the first 50 rows",
+  },
+  {
+    name: "Chat",
+    does: "Questions in your own words, answered with text or a chart.",
+    model: "Needed",
+    sent: "The same as the summary, your question, the recent messages, and up to 20,000 characters of rows, which you can leave out",
+  },
+];
+
+const CELL = "py-1 pr-6 align-top sm:border-t sm:border-line sm:py-4";
+
 export function LandingPage({
   csvSettings,
   apiSettings,
-  currentFileName,
-  onSettingsChange,
   onApiSettingsChange,
   onClearFile,
   onDataLoaded,
 }: LandingPageProps) {
-  const [showSampleDropdown, setShowSampleDropdown] = useState(false);
-
-  const handleLoadSample = (datasetId: string) => {
+  const loadSample = (datasetId: string) => {
     const dataset = generateDatasetById(datasetId);
     if (!dataset) return;
-
-    // Convert to CSVData format
-    const data: CSVData = {
-      headers: dataset.headers,
-      rows: dataset.rows,
-      columns: dataset.headers.map((name, index) => ({
-        name,
-        type: inferColumnType(
-          dataset.rows.slice(0, 100).map((row) => row[index] ?? ""),
-        ),
-        index,
-      })),
-      rowCount: dataset.rows.length,
-    };
-
-    onDataLoaded(data, dataset.name);
-    setShowSampleDropdown(false);
+    onDataLoaded(
+      {
+        headers: dataset.headers,
+        rows: dataset.rows,
+        columns: dataset.headers.map((name, index) => ({
+          name,
+          type: inferColumnType(
+            dataset.rows.slice(0, 100).map((row) => row[index] ?? ""),
+          ),
+          index,
+        })),
+        rowCount: dataset.rows.length,
+      },
+      dataset.name,
+    );
   };
 
   return (
-    <section className="animate-fade-in relative overflow-hidden">
-      {/* Background gradient effects (moved from Hero) */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-violet-900/20 via-transparent to-fuchsia-900/20" />
-      <div className="pointer-events-none absolute top-20 left-1/4 -z-10 h-96 w-96 rounded-full bg-violet-600/30 blur-3xl" />
-      <div className="pointer-events-none absolute right-1/4 bottom-20 -z-10 h-96 w-96 rounded-full bg-fuchsia-600/20 blur-3xl" />
-      <div className="relative z-10">
-        <Hero
-          csvSettings={csvSettings}
-          apiSettings={apiSettings}
-          currentFileName={currentFileName}
-          showSampleDropdown={showSampleDropdown}
-          onSettingsChange={onSettingsChange}
-          onApiSettingsChange={onApiSettingsChange}
-          onDataLoaded={onDataLoaded}
-          onClearFile={onClearFile}
-          onLoadSample={handleLoadSample}
-          onToggleSampleDropdown={() =>
-            setShowSampleDropdown(!showSampleDropdown)
-          }
-        />
-        <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <FeaturesGrid />
-          <HowItWorks />
-          <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
-            <div>
-              <h3 className="mb-2 text-lg font-semibold text-white">
-                What works without an API key
-              </h3>
-              <p className="text-sm text-gray-400">
-                Open a CSV or Excel file and you get a table you can sort,
-                search and filter. The app counts missing values and repeated
-                rows, compares two files, and exports the rows you kept as CSV.
-              </p>
-            </div>
-            <div>
-              <h3 className="mb-2 text-lg font-semibold text-white">
-                What the AI receives
-              </h3>
-              <p className="text-sm text-gray-400">
-                Nothing until you use an AI feature. Then your browser sends
-                your provider the column names, statistics and some rows: the
-                first 5 for the summary and charts, the first 50 for anomalies,
-                up to 20,000 characters of rows for the chat, where you can
-                leave them out. With a model on your own computer, nothing
-                leaves it.
-              </p>
+    <>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <header className="flex items-center gap-2 py-3">
+          <Logo className="size-6" />
+          <span className="font-semibold tracking-tight">CSV AI Analyzer</span>
+          <span className="text-faint text-xs tabular-nums max-sm:hidden">
+            v{process.env.NEXT_PUBLIC_APP_VERSION}
+          </span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <a
+              href="https://github.com/maxgfr/csv-ai-analyzer"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Source code on GitHub"
+              title="Source code on GitHub"
+              className="text-muted hover:bg-hover hover:text-foreground flex size-8 items-center justify-center rounded-lg transition-colors max-sm:hidden"
+            >
+              <GithubIcon className="size-4" />
+            </a>
+            <ThemeToggle />
+            <APIKeyButton
+              onSettingsChange={onApiSettingsChange}
+              currentSettings={apiSettings}
+            />
+          </div>
+        </header>
+
+        <main>
+          <h1 className="mt-12 max-w-2xl text-4xl leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:mt-20 sm:text-5xl">
+            Open a CSV or Excel file and ask questions about it
+          </h1>
+          <p className="text-muted mt-5 max-w-xl text-base text-pretty">
+            Sort it, filter it, compare it and chart it with no account and no
+            key. Connect a model, from a provider or on your own computer, for
+            summaries, odd values and a chat.
+          </p>
+
+          <div className="mt-10">
+            <FileUpload
+              onDataLoaded={onDataLoaded}
+              csvSettings={csvSettings}
+              onClear={onClearFile}
+            />
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-ui text-muted mr-1">
+                No file at hand? Open a sample:
+              </span>
+              {SAMPLE_DATASETS.map((dataset) => (
+                <Button key={dataset.id} onClick={() => loadSample(dataset.id)}>
+                  {dataset.name}
+                </Button>
+              ))}
             </div>
           </div>
-          {/* Footer info */}
-          <div className="mx-auto mt-16 max-w-2xl pb-16 text-center">
-            <p className="text-sm text-gray-500">
-              Built with Next.js, TailwindCSS, Recharts, and support for
-              multiple AI providers.
+
+          <figure className="mt-20">
+            {(["light", "dark"] as const).map((theme) => (
+              <Image
+                key={theme}
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/screenshot-${theme}.webp`}
+                width={2800}
+                height={1750}
+                unoptimized
+                alt="A sales file open in the app: the table on the left, its summary by the AI on the right"
+                className={
+                  theme === "light"
+                    ? "border-line-strong hidden rounded-xl border in-[.light]:block"
+                    : "border-line-strong rounded-xl border in-[.light]:hidden"
+                }
+              />
+            ))}
+          </figure>
+
+          <section className="mt-20 mb-24">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              What it does, and what it sends
+            </h2>
+            <p className="text-muted mt-3 max-w-prose text-pretty">
+              Your file is read in your browser and never uploaded to this site.
+              When you use a feature that needs a model, your browser talks
+              directly to the provider you chose. With a model on your own
+              computer, nothing leaves it.
             </p>
-            <p className="mt-2 text-xs text-gray-600">
-              v{process.env.NEXT_PUBLIC_APP_VERSION}
-            </p>
-          </div>
-        </div>
+            <table className="mt-8 w-full text-left text-sm max-sm:block">
+              <thead className="text-ui text-muted max-sm:sr-only">
+                <tr>
+                  <th className="w-[44%] pr-6 pb-2 font-medium">Feature</th>
+                  <th className="w-28 pr-6 pb-2 font-medium">Model</th>
+                  <th className="pb-2 font-medium">Sent to your provider</th>
+                </tr>
+              </thead>
+              <tbody className="max-sm:block">
+                {FEATURES.map((feature) => (
+                  <tr
+                    key={feature.name}
+                    className="max-sm:border-line max-sm:block max-sm:border-t max-sm:py-3"
+                  >
+                    <th
+                      scope="row"
+                      className={`${CELL} font-normal max-sm:block max-sm:pr-0`}
+                    >
+                      <span className="font-medium">{feature.name}</span>
+                      <span className="text-muted mt-1 block text-pretty">
+                        {feature.does}
+                      </span>
+                    </th>
+                    <td className={`${CELL} max-sm:block max-sm:pr-0`}>
+                      <span className="text-muted sm:hidden">Model: </span>
+                      {feature.model}
+                    </td>
+                    <td
+                      className={`${CELL} text-pretty max-sm:block max-sm:pr-0 sm:pr-0`}
+                    >
+                      <span className="text-muted sm:hidden">
+                        Sent to your provider:{" "}
+                      </span>
+                      {feature.sent}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </main>
       </div>
-    </section>
+      <SiteFooter />
+    </>
   );
 }

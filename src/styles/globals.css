@@ -1,386 +1,149 @@
 @import "tailwindcss";
 @import "highlight.js/styles/atom-one-dark.css";
 
-@theme {
+/* ======== Tokens ========
+   Components use these names only (bg-panel, text-muted, border-line…), so both
+   themes are defined here and nowhere else. The accent marks focus, selection
+   and links; primary buttons are the foreground color. */
+@theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+
+  --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 }
 
-/* ======== Theme variables ======== */
 @layer base {
-  /* Dark mode (default) */
+  /* Dark (default) */
   :root {
-    --bg-body-start: #0f0f17;
-    --bg-body-mid: #1a1a2e;
-    --bg-body-end: #16213e;
-    --bg-glass: rgba(255, 255, 255, 0.05);
-    --bg-glass-hover: rgba(255, 255, 255, 0.08);
-    --border-glass: rgba(255, 255, 255, 0.1);
-    --border-glass-hover: rgba(139, 92, 246, 0.3);
-    --shadow-glass-hover: 0 20px 40px -15px rgba(139, 92, 246, 0.15);
-
-    --text-primary: #ffffff;
-    --text-secondary: #9ca3af;
-    --text-tertiary: #6b7280;
-    --anomaly-surface: #161b2a;
-    --anomaly-low-bg: #172554;
-    --anomaly-low-text: #bfdbfe;
-    --anomaly-medium-bg: #451a03;
-    --anomaly-medium-text: #fde68a;
-    --anomaly-high-bg: #450a0a;
-    --anomaly-high-text: #fecaca;
-    --text-heading-from: #ffffff;
-    --text-heading-to: #9ca3af;
-    --text-hero-from: #ffffff;
-    --text-hero-via: #ddd6fe;
-    --text-hero-to: #f5d0fe;
-
-    --bg-input: rgba(255, 255, 255, 0.05);
-    --border-input: rgba(255, 255, 255, 0.1);
-    --bg-btn-secondary: rgba(255, 255, 255, 0.05);
-    --border-btn-secondary: rgba(255, 255, 255, 0.1);
-    --text-btn-secondary: #d1d5db;
-    --bg-dropdown: #111827;
-    --bg-option: #111827;
-    --text-option: #ffffff;
-    --border-subtle: rgba(255, 255, 255, 0.1);
-
-    --scrollbar-track: rgba(255, 255, 255, 0.05);
-    --scrollbar-thumb: rgba(139, 92, 246, 0.3);
-    --scrollbar-thumb-hover: rgba(139, 92, 246, 0.5);
-    --spinner-ring: rgba(139, 92, 246, 0.1);
-    --grid-opacity: 0.03;
-    --orb-opacity: 0.3;
-
-    --tooltip-bg: rgba(31, 41, 55, 0.95);
-    --tooltip-border: rgba(75, 85, 99, 0.5);
-
-    --accent-violet: 139 92 246;
-    --accent-cyan: 6 182 212;
+    --background: #000000;
+    --panel: #0a0a0a;
+    --raised: #111111;
+    --foreground: #ededed;
+    --muted: #a3a3a3;
+    --faint: #8c8c8c;
+    --line: #1f1f1f;
+    --line-strong: #333333;
+    --hover: #161616;
+    --selected: #222222;
+    --primary: #ededed;
+    --primary-foreground: #0a0a0a;
+    --accent: #5b9bff;
+    --accent-soft: #0d1d38;
+    --success: #4cc38a;
+    --success-soft: #0a2016;
+    --warning: #eba63f;
+    --warning-soft: #271a06;
+    --danger: #ff7a75;
+    --danger-soft: #2c1010;
 
     color-scheme: dark;
   }
 
-  /* Light mode */
   html.light {
-    --bg-body-start: #f8fafc;
-    --bg-body-mid: #f1f5f9;
-    --bg-body-end: #e2e8f0;
-    --bg-glass: rgba(255, 255, 255, 0.7);
-    --bg-glass-hover: rgba(255, 255, 255, 0.9);
-    --border-glass: rgba(0, 0, 0, 0.08);
-    --border-glass-hover: rgba(139, 92, 246, 0.3);
-    --shadow-glass-hover: 0 20px 40px -15px rgba(139, 92, 246, 0.1);
-
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-tertiary: #64748b;
-    --anomaly-surface: #ffffff;
-    --anomaly-low-bg: #dbeafe;
-    --anomaly-low-text: #1e40af;
-    --anomaly-medium-bg: #fef3c7;
-    --anomaly-medium-text: #92400e;
-    --anomaly-high-bg: #fee2e2;
-    --anomaly-high-text: #991b1b;
-    --text-heading-from: #1e293b;
-    --text-heading-to: #475569;
-    --text-hero-from: #1e293b;
-    --text-hero-via: #7c3aed;
-    --text-hero-to: #a21caf;
-
-    --bg-input: rgba(0, 0, 0, 0.03);
-    --border-input: rgba(0, 0, 0, 0.1);
-    --bg-btn-secondary: rgba(0, 0, 0, 0.03);
-    --border-btn-secondary: rgba(0, 0, 0, 0.1);
-    --text-btn-secondary: #475569;
-    --bg-dropdown: #ffffff;
-    --bg-option: #ffffff;
-    --text-option: #0f172a;
-    --border-subtle: rgba(0, 0, 0, 0.08);
-
-    --scrollbar-track: rgba(0, 0, 0, 0.05);
-    --scrollbar-thumb: rgba(139, 92, 246, 0.2);
-    --scrollbar-thumb-hover: rgba(139, 92, 246, 0.4);
-    --spinner-ring: rgba(139, 92, 246, 0.15);
-    --grid-opacity: 0.05;
-    --orb-opacity: 0.12;
-
-    --tooltip-bg: rgba(255, 255, 255, 0.95);
-    --tooltip-border: rgba(226, 232, 240, 0.8);
+    --background: #ffffff;
+    --panel: #fafafa;
+    --raised: #ffffff;
+    --foreground: #18181b;
+    --muted: #57575f;
+    --faint: #6c6c75;
+    --line: #e6e6e9;
+    --line-strong: #d0d0d6;
+    --hover: #f3f3f5;
+    --selected: #e9e9ec;
+    --primary: #18181b;
+    --primary-foreground: #ffffff;
+    --accent: #1b5fd0;
+    --accent-soft: #eaf1fd;
+    --success: #13713f;
+    --success-soft: #e9f6ee;
+    --warning: #8f4a00;
+    --warning-soft: #fdf3e1;
+    --danger: #b91c1c;
+    --danger-soft: #fdeeee;
 
     color-scheme: light;
   }
 
   body {
-    background: linear-gradient(135deg, var(--bg-body-start) 0%, var(--bg-body-mid) 50%, var(--bg-body-end) 100%);
-    min-height: 100vh;
-    color: var(--text-primary);
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
   }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
   }
 
-  ::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-    border-radius: 4px;
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
   }
 
-  ::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 4px;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-  }
-}
-
-/* ======== Utility classes ======== */
-@layer utilities {
-  .glass-card {
-    background: var(--bg-glass);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--border-glass);
-    border-radius: 1rem;
+  button:not(:disabled),
+  [role="tab"],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 
-  .glass-card-hover {
-    transition: all 0.3s ease;
+  button:disabled {
+    cursor: not-allowed;
   }
 
-  .glass-card-hover:hover {
-    background: var(--bg-glass-hover);
-    border-color: var(--border-glass-hover);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-glass-hover);
+  input[type="checkbox"] {
+    accent-color: var(--accent);
   }
 
-  .gradient-text {
-    background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  option,
+  optgroup {
+    background: var(--raised);
+    color: var(--foreground);
   }
 
-  .gradient-border {
-    position: relative;
-  }
-
-  .gradient-border::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(135deg, #8b5cf6, #06b6d4);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  .animate-fade-in {
-    animation: fadeIn 0.4s ease-out forwards;
-  }
-
-  .animate-scale-in {
-    animation: scaleIn 0.3s ease-out forwards;
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.4s ease-out forwards;
-  }
-
-  .animate-pulse-slow {
-    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
   }
 }
 
-/* ======== Keyframes ======== */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-
-/* ======== Component styles ======== */
-@layer components {
-  .anomaly-card {
-    background-color: var(--anomaly-surface);
-    border-color: var(--border-glass);
-    color: var(--text-primary);
-  }
-
-  .anomaly-severity[data-severity="low"] {
-    background-color: var(--anomaly-low-bg);
-    color: var(--anomaly-low-text);
-  }
-
-  .anomaly-severity[data-severity="medium"] {
-    background-color: var(--anomaly-medium-bg);
-    color: var(--anomaly-medium-text);
-  }
-
-  .anomaly-severity[data-severity="high"] {
-    background-color: var(--anomaly-high-bg);
-    color: var(--anomaly-high-text);
-  }
-
-  .btn-primary {
-    @apply px-5 py-2.5 rounded-xl font-medium text-white
-           bg-gradient-to-r from-violet-600 to-purple-600
-           hover:from-violet-500 hover:to-purple-500
-           transition-all duration-200 ease-out
-           shadow-lg shadow-violet-500/25
-           hover:shadow-xl hover:shadow-violet-500/30
-           hover:scale-[1.02] active:scale-[0.98];
-  }
-
-  .btn-secondary {
-    padding: 0.625rem 1.25rem;
-    border-radius: 0.75rem;
-    font-weight: 500;
-    color: var(--text-btn-secondary);
-    background: var(--bg-btn-secondary);
-    border: 1px solid var(--border-btn-secondary);
-    transition: all 0.2s ease-out;
-  }
-
-  .btn-secondary:hover {
-    background: var(--bg-glass-hover);
-    border-color: var(--border-glass-hover);
-  }
-
-  .input-field {
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border-radius: 0.75rem;
-    background: var(--bg-input);
-    border: 1px solid var(--border-input);
-    color: var(--text-primary);
-    transition: all 0.2s;
-  }
-
-  .input-field::placeholder {
-    color: var(--text-tertiary);
-  }
-
-  .input-field:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.5);
-    border-color: rgba(139, 92, 246, 0.5);
-  }
-
-  .input-field option {
-    background: var(--bg-option);
-    color: var(--text-option);
+/* ======== Motion ======== */
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 
-/* ======== Background effects ======== */
-.bg-grid-pattern {
-  background-image:
-    linear-gradient(rgba(139, 92, 246, var(--grid-opacity)) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, var(--grid-opacity)) 1px, transparent 1px);
-  background-size: 50px 50px;
-}
-
-/* Glow effects */
-.glow-violet {
-  box-shadow:
-    0 0 20px rgba(139, 92, 246, 0.3),
-    0 0 40px rgba(139, 92, 246, 0.2),
-    0 0 60px rgba(139, 92, 246, 0.1);
-}
-
-.glow-cyan {
-  box-shadow:
-    0 0 20px rgba(6, 182, 212, 0.3),
-    0 0 40px rgba(6, 182, 212, 0.2),
-    0 0 60px rgba(6, 182, 212, 0.1);
-}
-
-/* Table styles */
-table {
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-/* Loading spinner */
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid var(--spinner-ring);
-  border-top-color: #8b5cf6;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* ======== Floating orbs ======== */
-.floating-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: var(--orb-opacity);
-  animation: float 20s ease-in-out infinite;
-}
-
-.floating-orb-1 {
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
-  top: -100px;
-  right: -100px;
-  animation-delay: 0s;
-}
-
-.floating-orb-2 {
-  width: 300px;
-  height: 300px;
-  background: radial-gradient(circle, #06b6d4 0%, transparent 70%);
-  bottom: -50px;
-  left: -50px;
-  animation-delay: -10s;
-}
-
-.floating-orb-3 {
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, #ec4899 0%, transparent 70%);
-  top: 50%;
-  right: 25%;
-  animation-delay: -5s;
-}
-
-@keyframes float {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(30px, -30px) scale(1.05); }
-  50% { transform: translate(-20px, 20px) scale(0.95); }
-  75% { transform: translate(20px, 10px) scale(1.02); }
+@utility animate-appear {
+  animation: appear 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ======== Recharts ======== */
@@ -389,136 +152,29 @@ table {
 }
 
 .recharts-default-tooltip {
-  background-color: var(--tooltip-bg) !important;
-  border: 1px solid var(--tooltip-border) !important;
-  border-radius: 8px !important;
-  padding: 12px !important;
+  padding: 8px 10px !important;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recharts-tooltip-label {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.recharts-tooltip-item,
+.recharts-legend-item-text {
+  color: var(--muted) !important;
+}
+
+/* The line to the slice carries its color; the text stays readable */
+.recharts-pie-label-text {
+  fill: var(--foreground);
 }
 
 .recharts-legend-wrapper {
-  padding-top: 20px !important;
+  font-size: 0.75rem;
 }
-
-/* ======== Light mode: adapt dark-mode Tailwind utilities ========
-   FLAT selectors (no CSS nesting) for maximum compatibility.
-   These are OUTSIDE @layer so they beat Tailwind's @layer utilities. */
-
-/* --- Text: white → dark (except inside colored containers) --- */
-html.light .text-white { color: var(--text-primary); }
-/* Keep white text inside colored backgrounds (both Tailwind v3 bg-gradient-to and v4 bg-linear-to) */
-html.light [class*="bg-gradient-to"].text-white,
-html.light [class*="bg-gradient-to"] .text-white,
-html.light [class*="bg-linear-to"].text-white,
-html.light [class*="bg-linear-to"] .text-white,
-html.light [class*="bg-violet-"].text-white,
-html.light [class*="bg-violet-"] .text-white,
-html.light [class*="bg-indigo-"].text-white,
-html.light [class*="bg-indigo-"] .text-white,
-html.light [class*="bg-purple-"].text-white,
-html.light [class*="bg-purple-"] .text-white,
-html.light [class*="bg-red-"].text-white,
-html.light [class*="bg-red-"] .text-white,
-html.light [class*="bg-emerald-"].text-white,
-html.light [class*="bg-emerald-"] .text-white,
-html.light [class*="bg-cyan-"].text-white,
-html.light [class*="bg-cyan-"] .text-white,
-html.light [class*="from-violet-"].text-white,
-html.light [class*="from-violet-"] .text-white,
-html.light [class*="from-cyan-"].text-white,
-html.light [class*="from-cyan-"] .text-white,
-html.light [class*="from-fuchsia-"].text-white,
-html.light [class*="from-fuchsia-"] .text-white { color: #ffffff; }
-
-/* --- Text: gray scale → proper contrast --- */
-html.light .text-gray-200 { color: var(--text-primary); }
-html.light .text-gray-300 { color: var(--text-secondary); }
-html.light .text-gray-400 { color: var(--text-secondary); }
-html.light .text-gray-500 { color: var(--text-tertiary); }
-html.light .text-gray-600 { color: var(--text-tertiary); }
-html.light .hover\:text-white:hover { color: var(--text-primary); }
-
-/* --- Surfaces: semi-transparent white → semi-transparent dark --- */
-html.light .bg-white\/5 { background-color: rgba(0, 0, 0, 0.03); }
-html.light .bg-white\/10 { background-color: rgba(0, 0, 0, 0.05); }
-html.light .bg-white\/20 { background-color: rgba(0, 0, 0, 0.06); }
-html.light .bg-white\/\[0\.06\] { background-color: rgba(0, 0, 0, 0.04); }
-html.light .hover\:bg-white\/10:hover { background-color: rgba(0, 0, 0, 0.05); }
-
-/* --- Dark backgrounds → light --- */
-html.light .bg-gray-900 { background-color: #ffffff; color: var(--text-primary); }
-html.light .bg-gray-900\/90 { background-color: rgba(255, 255, 255, 0.9); color: var(--text-primary); }
-html.light .bg-gray-900\/80 { background-color: rgba(255, 255, 255, 0.8); color: var(--text-primary); }
-html.light .bg-gray-800 { background-color: #f8fafc; }
-html.light .bg-gray-700 { background-color: #f1f5f9; }
-html.light .bg-slate-900\/50 { background-color: rgba(255, 255, 255, 0.7); }
-html.light .bg-slate-950 { background-color: var(--bg-body-start); }
-html.light .bg-slate-950\/80 { background-color: rgba(248, 250, 252, 0.85); }
-html.light .bg-slate-950\/90 { background-color: rgba(248, 250, 252, 0.92); }
-html.light .bg-gray-950\/90 { background-color: rgba(248, 250, 252, 0.92); }
-
-html.light .bg-gray-800\/50 { background-color: rgba(241, 245, 249, 0.5); }
-
-/* --- Toggle: preserve checked violet color in light mode --- */
-html.light .peer:checked ~ .peer-checked\:bg-violet-600 { background-color: #7c3aed; }
-
-/* --- Hover dark backgrounds --- */
-html.light .hover\:bg-gray-600:hover { background-color: rgba(0, 0, 0, 0.04); }
-html.light .hover\:bg-gray-800:hover { background-color: rgba(0, 0, 0, 0.04); }
-
-/* --- Borders --- */
-html.light .border-white\/10 { border-color: rgba(0, 0, 0, 0.08); }
-html.light .border-white\/20 { border-color: rgba(0, 0, 0, 0.12); }
-html.light .border-white\/\[0\.06\] { border-color: rgba(0, 0, 0, 0.06); }
-html.light .hover\:border-white\/20:hover { border-color: rgba(0, 0, 0, 0.12); }
-html.light .border-gray-700 { border-color: rgba(0, 0, 0, 0.08); }
-html.light .border-gray-600 { border-color: rgba(0, 0, 0, 0.1); }
-html.light .hover\:border-gray-600:hover { border-color: rgba(0, 0, 0, 0.12); }
-
-/* --- Placeholders --- */
-html.light .placeholder-gray-500::placeholder { color: var(--text-tertiary); }
-
-/* --- Colored badges — slightly softer in light --- */
-html.light .bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.08); }
-html.light .bg-amber-500\/10 { background-color: rgba(245, 158, 11, 0.08); }
-html.light .bg-cyan-500\/20 { background-color: rgba(6, 182, 212, 0.1); }
-html.light .border-cyan-500\/60 { border-color: rgba(6, 182, 212, 0.3); }
-html.light .border-emerald-500\/30 { border-color: rgba(16, 185, 129, 0.2); }
-html.light .border-amber-500\/30 { border-color: rgba(245, 158, 11, 0.2); }
-
-/* --- Shadow overrides --- */
-html.light .shadow-violet-500\/20 { --tw-shadow-color: rgba(139, 92, 246, 0.1); }
-html.light .shadow-violet-500\/25 { --tw-shadow-color: rgba(139, 92, 246, 0.1); }
-
-/* --- Recharts --- */
-html.light .recharts-default-tooltip { color: var(--text-primary) !important; }
-
-/* --- Emerald text — darker in light mode for readability --- */
-html.light .text-emerald-300 { color: #047857; }
-html.light .text-emerald-400 { color: #059669; }
-html.light .bg-emerald-400 { background-color: #059669; }
-
-/* --- Violet text — darker in light mode for contrast (WCAG AA) --- */
-html.light .text-violet-400 { color: #6d28d9; }
-html.light .text-violet-300 { color: #7c3aed; }
-/* Status colors: the 300/400 shades are made for dark backgrounds; use 700 shades
-   on light ones so text keeps at least 4.5:1 contrast (WCAG AA) */
-html.light .text-amber-300,
-html.light .text-amber-400,
-html.light .text-amber-400\/80 { color: #b45309; }
-html.light .text-red-300,
-html.light .text-red-300\/80,
-html.light .text-red-400,
-html.light .text-red-400\/70 { color: #b91c1c; }
-html.light .text-yellow-400 { color: #a16207; }
-html.light .text-fuchsia-300,
-html.light .text-fuchsia-400 { color: #a21caf; }
-html.light .text-cyan-400,
-html.light .text-cyan-400\/60 { color: #0e7490; }
-html.light .hover\:text-violet-300:hover { color: #6d28d9; }
-html.light .hover\:text-violet-400:hover { color: #5b21b6; }
-
-/* --- Code blocks: softer background in light mode --- */
-html.light .bg-black\/30 { background-color: rgba(0, 0, 0, 0.04); }
 
 /* --- Code highlighting --- */
 html.light .hljs { background: #f6f8fa !important; color: #24292e !important; }

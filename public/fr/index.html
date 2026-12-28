@@ -23,15 +23,15 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CSV AI Analyzer","url":"https://csv-ai-analyzer.maxgfr.fr/","description":"Ouvrez un CSV ou un fichier Excel dans le navigateur : résumé, graphiques, anomalies et réponses à vos questions, avec votre clé d’IA ou un modèle local.","image":"https://csv-ai-analyzer.maxgfr.fr/og.png","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":["en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":"https://github.com/maxgfr/csv-ai-analyzer","author":{"@type":"Person","name":"Maxime Golfier","url":"https://maxgfr.fr/"}}</script>
 <link rel="icon" href="../icon.svg">
 <style>
-:root{color-scheme:light dark;--accent:#6d28d9;--bg:#fff;--fg:#17181c;--soft:#5a5d66;--line:#e3e4e8}
-@media (prefers-color-scheme:dark){:root{--accent:color-mix(in oklab,#6d28d9 45%,#fff);--bg:#121317;--fg:#eceded;--soft:#a5a8b1;--line:#2b2d34}}
+:root{color-scheme:light dark;--accent:#1b5fd0;--bg:#fff;--fg:#18181b;--soft:#57575f;--line:#e6e6e9}
+@media (prefers-color-scheme:dark){:root{--accent:#5b9bff;--bg:#000;--fg:#ededed;--soft:#a3a3a3;--line:#1f1f1f}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.6 system-ui,sans-serif}
 main,header,footer{max-width:42rem;margin:0 auto;padding:0 1.25rem}header{display:flex;align-items:center;gap:.75rem;padding-top:2rem}
 header img{width:2.5rem;height:2.5rem;border-radius:.5rem}header a.name{color:inherit;font-weight:600;text-decoration:none}header a.lang{margin-left:auto}
 h1{font-size:clamp(1.75rem,1.3rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:2.5rem 0 1rem;text-wrap:balance}
 h2{font-size:1.25rem;line-height:1.3;margin:2.5rem 0 .5rem}h3{font-size:1.0625rem;margin:1.25rem 0 .25rem}p{margin:.5rem 0;text-wrap:pretty}ul{padding-left:1.25rem}li{margin:.25rem 0}
 a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:.25rem}
-a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.625rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
+a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.5rem;background:var(--fg);color:var(--bg);font-weight:600;text-decoration:none}
 footer{margin-top:3rem;padding-top:1.25rem;padding-bottom:3rem;border-top:1px solid var(--line);color:var(--soft)}
 code{font-size:.9em;overflow-wrap:anywhere}
 </style>
@@ -45,7 +45,7 @@ code{font-size:.9em;overflow-wrap:anywhere}
 <p><a class="open" href="../">Ouvrir CSV AI Analyzer (en anglais)</a></p>
 <h2>Une analyse, étape par étape</h2>
 <p>Déposez un fichier .csv ou .xlsx. Un aperçu permet de corriger le séparateur, l’encodage ou la feuille à lire, ce qui sert souvent pour les CSV français à point-virgule. Ajoutez votre clé, puis lancez Run Complete Analysis : le résumé, les anomalies et les propositions de graphiques arrivent ensemble. Le tout s’exporte en PDF.</p>
-<p>Pour essayer sans fichier, le bouton Load Sample Data charge un exemple.</p>
+<p>Pour essayer sans fichier, la page d’accueil propose trois exemples.</p>
 <h2>Ce qui marche sans IA</h2>
 <ul>
 <li>Le tableau, avec le tri et la recherche.</li>

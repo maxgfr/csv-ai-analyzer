@@ -16,22 +16,19 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Theme"
-      className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-glass)] p-1"
+      className="border-line flex shrink-0 items-center rounded-lg border p-0.5"
     >
       {modes.map(({ value, icon: Icon, label }) => (
         <button
           key={value}
+          type="button"
           onClick={() => setMode(value)}
-          className={`rounded-lg p-1.5 transition-colors ${
-            mode === value
-              ? "bg-violet-600 text-white shadow-sm"
-              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          }`}
+          className="text-faint hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground flex size-6 items-center justify-center rounded-md transition-colors pointer-coarse:size-8"
           title={label}
           aria-label={`Switch to ${label} theme`}
           aria-pressed={mode === value}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="size-3.5" aria-hidden="true" />
         </button>
       ))}
     </div>
