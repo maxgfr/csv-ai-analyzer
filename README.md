@@ -6,7 +6,7 @@
 
 Open a CSV or Excel file in your browser, clean it up, chart it, and ask questions about it to the AI model you choose. No account and no upload server: the file is read on your computer.
 
-**[Open the app](https://csv-ai-analyzer.maxgfr.fr/)** (sample datasets included)
+**[Open the app](https://csv-ai-analyzer.maxgfr.fr/)** (sample datasets included) · [Watch the video](https://csv-ai-analyzer.maxgfr.fr/demo.mp4) (47 seconds)
 
 [![Demo: a year of coffee sales is imported, summed up, checked for mistakes, charted, then questioned in the chat](.github/assets/demo.webp)](https://csv-ai-analyzer.maxgfr.fr/)
 
@@ -16,9 +16,11 @@ Open a CSV or Excel file in your browser, clean it up, chart it, and ask questio
 
 - Open `.csv` and `.xlsx` files. A preview of the first 20 rows lets you correct the delimiter, encoding, header row or Excel sheet before you confirm.
 - Sort, filter and search the table, and save the result as CSV.
+- See the shape of every column under its name: a small histogram, the most frequent values, the empty cells.
 - See missing values, repeated rows, and cells that do not fit the type of their column.
 - Compare two files row by row, by content, or by a key column.
 - Build bar, line, area, pie and scatter charts, and save them as SVG, PNG or CSV.
+- Pick one of five color themes, each in light and dark.
 
 **With an AI provider**
 
@@ -29,9 +31,19 @@ Open a CSV or Excel file in your browser, clean it up, chart it, and ask questio
 
 Any analysis can be stopped: the parts already finished stay, and a part that failed can be run again on its own.
 
+## Save and share an analysis
+
+Closing the tab forgets everything. To keep an analysis or send it to someone, open **Share**:
+
+- **Copy a link** puts the rows, the charts, the answers and the chat in the address itself. It suits small files: past 30,000 characters the app offers a file instead.
+- **Save as a file** writes the same content to a `.csvai` file, of any size. Drop it on the home page to open it again.
+- **Export as PDF** makes a report to read or print.
+
+Nothing is uploaded. The link and the file hold the rows themselves, so whoever has one can read them. Rows hidden by your filters are left out, and so is your API key.
+
 ## What leaves your browser
 
-Nothing, until you use an AI feature. Your browser then talks directly to the provider you selected, and this is what it sends:
+Nothing, until you use an AI feature or send someone a [link or a file](#save-and-share-an-analysis). With an AI feature, your browser talks directly to the provider you selected, and this is what it sends:
 
 | Feature | Data sent |
 | --- | --- |

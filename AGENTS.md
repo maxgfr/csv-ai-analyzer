@@ -16,7 +16,7 @@ pnpm typecheck        # TypeScript type checking (tsc --noEmit)
 # Package (csv-charts-ai)
 cd packages/csv-charts-ai
 pnpm build            # Build package with tsup
-pnpm test             # Run vitest tests (195 tests)
+pnpm test             # Run vitest tests (208 tests)
 pnpm test:watch       # Run tests in watch mode
 ```
 
@@ -40,9 +40,11 @@ The project uses prettier via eslint (`prettier/prettier` rule). Use `pnpm lint:
 - **AI service**: `src/lib/ai-service.ts` registers AI providers (`openai`, `anthropic`, `google`, `mistral`) at import time, then bridges app settings to the package's `createAppModel()`. All AI logic is delegated to the package.
 - **Layout**: `src/app/page.tsx` holds the state and the logic; `src/app/_components/workspace/` draws an open file (`Workspace`: top bar, one view at a time among Data, Charts and Compare, and the AI panel, which becomes a fourth view under 1024px). Every view stays mounted and the hidden ones use `visibility: hidden`, never `display: none`: Recharts draws nothing without a width, and the PDF report captures the charts from any view
 - **Fullscreen**: `FullscreenCard` uses CSS `position: fixed` (not portals) to preserve child component state. An ancestor with a `transform`, `filter` or `backdrop-filter` breaks it
-- **Styling**: TailwindCSS v4. Colors are semantic tokens defined for both themes in `src/styles/globals.css` (`bg-panel`, `text-muted`, `border-line`, `text-accent`…): no palette class such as `gray-400` in components. Controls come from `src/app/_components/ui/`. Flat surfaces with 1px lines, no gradient, shadow or glow; the blue accent marks focus, selection and links, primary buttons use the foreground color. Icons are lucide, never emoji. Charts get their colors from `ChartDisplay.tsx` and their classes from the `classNames` prop of the package
+- **Styling**: TailwindCSS v4. Colors are semantic tokens defined for both themes in `src/styles/globals.css` (`bg-panel`, `text-muted`, `border-line`, `text-accent`…): no palette class such as `gray-400` in components. Controls come from `src/app/_components/ui/`. White or dark panels on a frame tinted with the theme (`bg-chrome`), 1px lines, no gradient or glow; the accent marks focus, selection, links, primary buttons and data (column overview). Icons are lucide, never emoji. Charts get their colors from `ChartDisplay.tsx` and their classes from the `classNames` prop of the package
 - **Messages**: toasts tell what just happened; what is still running shows where it happens (button, skeleton), so that nothing covers the chat field for long
-- **Theming**: `src/lib/theme.tsx` provides `ThemeProvider` with localStorage persistence (`csv-ai-analyzer:theme`; the older `csv-ai-theme` key and cookie are migrated once) + system preference detection. Anti-flash script in `layout.tsx` applies the theme class before first paint.
+- **Theming**: `src/lib/theme.tsx` provides `ThemeProvider` with localStorage persistence (`csv-ai-analyzer:theme`; the older `csv-ai-theme` key and cookie are migrated once) + system preference detection. Anti-flash script in `layout.tsx` applies the theme class before first paint. The five color themes are listed in `src/lib/palettes.ts` and stored under `csv-ai-analyzer:palette`; each one sets `--hue`, `--tint` and two accents on `html[data-palette]` in `globals.css`, from which every other color follows. Their chart colors are in `src/lib/chart-themes.ts`: check a change with a color-blindness validator, and add the dark color to the light one it becomes in PDFs
+- **Sharing**: `src/lib/share.ts` packs an open file and its results as gzipped JSON, either in the address after `#share=` (30,000 characters at most) or in a `.csvai` file. Nothing is uploaded and the API key is never included. What is opened is validated with zod: raise `version` when the format changes, and keep reading the older ones
+- **Stale pages**: GitHub Pages caches the HTML for 10 minutes while a deployment deletes the old scripts, so an inline script in `layout.tsx` reloads the page once when one of them is missing
 
 ## Key Conventions
 
