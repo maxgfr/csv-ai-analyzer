@@ -1,5 +1,5 @@
 import { useChartIcons } from "./IconContext";
-import type { ChartType, SortOrder } from "./types";
+import type { ChartClassNames, ChartType, SortOrder } from "./types";
 
 interface ChartToolbarProps {
   chartType: ChartType;
@@ -19,6 +19,8 @@ interface ChartToolbarProps {
   onRegenerate: () => void;
   /** Additional CSS class for the toolbar container */
   className?: string;
+  /** Classes for the controls */
+  classNames?: ChartClassNames;
   /** When true, removes all built-in Tailwind classes */
   unstyled?: boolean;
 }
@@ -40,6 +42,7 @@ export function ChartToolbar({
   onExportPNG,
   onRegenerate,
   className,
+  classNames = {},
   unstyled = false,
 }: ChartToolbarProps) {
   const icons = useChartIcons();
@@ -48,23 +51,20 @@ export function ChartToolbar({
   const supportsTrendline =
     chartType === "bar" || chartType === "line" || chartType === "area";
 
-  const cls = (defaultCls: string) => (unstyled ? "" : defaultCls);
-  const activeCls = (
-    active: boolean,
-    activeCls: string,
-    inactiveCls: string,
-  ) =>
-    unstyled
-      ? ""
-      : `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${active ? activeCls : inactiveCls}`;
+  const cls = (defaultCls: string, extra = "") =>
+    unstyled ? extra : `${defaultCls} ${extra}`.trim();
+  const activeCls = (active: boolean, activeCls: string, inactiveCls: string) =>
+    cls(
+      `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${active ? activeCls : inactiveCls}`,
+      `${classNames.button ?? ""} ${active ? (classNames.buttonActive ?? "") : ""}`.trim(),
+    );
 
   return (
     <div
-      className={
-        unstyled
-          ? (className ?? "")
-          : `mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 ${className ?? ""}`.trim()
-      }
+      className={cls(
+        "mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3",
+        `${classNames.toolbar ?? ""} ${className ?? ""}`.trim(),
+      )}
     >
       {/* Sort Control */}
       <button
@@ -74,6 +74,7 @@ export function ChartToolbar({
           "border border-violet-500/30 bg-violet-500/20 text-violet-400",
           "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white",
         )}
+        aria-pressed={sortOrder !== "none"}
         title="Sort by value"
       >
         {sortOrder === "asc" ? (
@@ -98,6 +99,7 @@ export function ChartToolbar({
           aria-label="Limit number of results"
           className={cls(
             "rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-gray-300 focus:border-violet-500/50 focus:outline-none",
+            classNames.select,
           )}
         >
           <option value={10}>Top 10</option>
@@ -117,6 +119,7 @@ export function ChartToolbar({
             "border border-cyan-500/30 bg-cyan-500/20 text-cyan-400",
             "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white",
           )}
+          aria-pressed={showBrush}
           title="Enable zoom/brush"
         >
           <icons.RotateCcw className="h-4 w-4" />
@@ -133,6 +136,7 @@ export function ChartToolbar({
             "border border-emerald-500/30 bg-emerald-500/20 text-emerald-400",
             "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white",
           )}
+          aria-pressed={showTrendline}
           title="Show average line"
         >
           <icons.TrendingUp className="h-4 w-4" />
@@ -140,13 +144,14 @@ export function ChartToolbar({
         </button>
       )}
 
-      <div className={cls("flex-1")} />
+      <div className={cls("flex-1", classNames.spacer)} />
 
       {/* Export SVG Button */}
       <button
         onClick={onExportSVG}
         className={cls(
           "flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white",
+          classNames.button,
         )}
         title="Export chart as SVG"
       >
@@ -159,6 +164,7 @@ export function ChartToolbar({
         onClick={onExportPNG}
         className={cls(
           "flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white",
+          classNames.button,
         )}
         title="Export chart as PNG image"
       >
@@ -171,6 +177,7 @@ export function ChartToolbar({
         onClick={onExportCSV}
         className={cls(
           "flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white",
+          classNames.button,
         )}
         title="Export chart data as CSV"
       >
@@ -185,6 +192,7 @@ export function ChartToolbar({
           disabled={isRegenerating}
           className={cls(
             "flex items-center gap-1.5 rounded-lg bg-violet-500/20 px-3 py-1.5 text-sm text-violet-400 transition-colors hover:bg-violet-500/30 disabled:opacity-50",
+            classNames.button,
           )}
         >
           <icons.RefreshCw

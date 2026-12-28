@@ -1,4 +1,9 @@
-import type { TabularData, ChartConfig, ChartTheme } from "./types";
+import type {
+  TabularData,
+  ChartConfig,
+  ChartClassNames,
+  ChartTheme,
+} from "./types";
 import { defaultDarkTheme } from "./types";
 import { ChartThemeProvider } from "./ThemeContext";
 import { SingleChart } from "./SingleChart";
@@ -23,6 +28,8 @@ export interface ChartDisplayProps {
   titleClassName?: string;
   /** Additional CSS class for chart description */
   descriptionClassName?: string;
+  /** Classes for the parts of each chart: toolbar, buttons, tags… */
+  classNames?: ChartClassNames;
   /** When true, removes all built-in Tailwind classes. You must style everything yourself. */
   unstyled?: boolean;
 }
@@ -48,6 +55,7 @@ export function ChartDisplay({
   chartClassName,
   titleClassName,
   descriptionClassName,
+  classNames,
   unstyled = false,
 }: ChartDisplayProps) {
   if (charts.length === 0) return null;
@@ -83,6 +91,7 @@ export function ChartDisplay({
                 chart={chart}
                 onRegenerate={onRegenerate}
                 unstyled={unstyled}
+                classNames={classNames}
               />
             </div>
           </CardWrapper>

@@ -55,6 +55,35 @@ export interface ChartTheme {
   accentSecondary: string;
   accentSuccess: string;
   accentDanger: string;
+  /** Draw every bar of a single-series bar chart in `accentPrimary` instead of one color per bar. */
+  uniformBars?: boolean;
+}
+
+/**
+ * Classes for the parts of a chart. Added to the built-in ones, or used alone
+ * with `unstyled`.
+ */
+export interface ChartClassNames {
+  /** Row of controls above the chart. */
+  toolbar?: string;
+  /** Every button of the toolbar. */
+  button?: string;
+  /** Added to a toggle button that is on. */
+  buttonActive?: string;
+  /** Number of results. */
+  select?: string;
+  /** Between the display controls and the exports. */
+  spacer?: string;
+  /** Box the chart is drawn in; set its height with `unstyled`. */
+  chart?: string;
+  /** Row of tags under the chart. */
+  tags?: string;
+  tag?: string;
+  /** Message shown instead of a chart that cannot be drawn. */
+  empty?: string;
+  emptyTitle?: string;
+  emptyText?: string;
+  emptyButton?: string;
 }
 
 export const defaultDarkTheme: ChartTheme = {

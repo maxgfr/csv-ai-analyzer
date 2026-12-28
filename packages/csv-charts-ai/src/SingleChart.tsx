@@ -27,6 +27,7 @@ import type {
   ChartType,
   SortOrder,
   ChartDataPoint,
+  ChartClassNames,
 } from "./types";
 import { useChartTheme } from "./ThemeContext";
 import { processChartDataMultiSeries } from "./processChartData";
@@ -40,6 +41,8 @@ export interface SingleChartProps {
   className?: string;
   /** When true, removes all built-in Tailwind classes from toolbar and metadata tags */
   unstyled?: boolean;
+  /** Classes for the toolbar, the chart box, the tags and the error message */
+  classNames?: ChartClassNames;
 }
 
 export function SingleChart({
@@ -48,7 +51,10 @@ export function SingleChart({
   onRegenerate,
   className,
   unstyled = false,
+  classNames = {},
 }: SingleChartProps) {
+  const cls = (builtIn: string, extra = "") =>
+    unstyled ? extra : `${builtIn} ${extra}`.trim();
   const theme = useChartTheme();
   const icons = useChartIcons();
   const chartContainerRef = useRef<HTMLDivElement>(null);
@@ -461,7 +467,11 @@ export function SingleChart({
               {chartData.map((_, index) => (
                 <Cell
                   key={`cell-${index}`}
-                  fill={theme.colors[index % theme.colors.length]}
+                  fill={
+                    theme.uniformBars
+                      ? theme.accentPrimary
+                      : theme.colors[index % theme.colors.length]
+                  }
                 />
               ))}
             </Bar>
@@ -583,28 +593,33 @@ export function SingleChart({
   if (processedData.length === 0) {
     return (
       <div
-        className={
-          unstyled
-            ? (className ?? "")
-            : `flex h-[300px] flex-col items-center justify-center gap-4 text-gray-400 ${className ?? ""}`.trim()
-        }
+        className={cls(
+          "flex h-[300px] flex-col items-center justify-center gap-4 text-gray-400",
+          `${classNames.empty ?? ""} ${className ?? ""}`.trim(),
+        )}
       >
-        <div className={unstyled ? "" : "text-center"}>
-          <p className={unstyled ? "" : "mb-1 font-medium text-red-400"}>
+        <div className={cls("text-center")}>
+          <p
+            className={cls(
+              "mb-1 font-medium text-red-400",
+              classNames.emptyTitle,
+            )}
+          >
             Unable to generate this chart
           </p>
-          <p className={unstyled ? "" : "mb-4 text-sm text-gray-500"}>
+          <p
+            className={cls("mb-4 text-sm text-gray-500", classNames.emptyText)}
+          >
             Columns: {chart.xAxis}, {chart.yAxis}
           </p>
           {onRegenerate && (
             <button
               onClick={handleRegenerate}
               disabled={isRegenerating}
-              className={
-                unstyled
-                  ? ""
-                  : "flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm text-white transition-colors hover:bg-violet-500 disabled:opacity-50"
-              }
+              className={cls(
+                "flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm text-white transition-colors hover:bg-violet-500 disabled:opacity-50",
+                classNames.emptyButton,
+              )}
             >
               <icons.RefreshCw
                 className={`h-4 w-4 ${isRegenerating ? "animate-spin" : ""}`}
@@ -636,12 +651,18 @@ export function SingleChart({
         onExportPNG={handleExportPNG}
         onRegenerate={handleRegenerate}
         unstyled={unstyled}
+        classNames={classNames}
       />
 
       {/* Chart */}
       <div
-        className={unstyled ? "" : "h-[450px] w-full"}
-        style={unstyled ? { height: 450, width: "100%" } : undefined}
+        className={cls("h-[450px] w-full", classNames.chart)}
+        // Recharts needs a height: the class gives it when there is one
+        style={
+          unstyled && !classNames.chart
+            ? { height: 450, width: "100%" }
+            : undefined
+        }
         ref={chartContainerRef}
       >
         <ResponsiveContainer
@@ -662,63 +683,57 @@ export function SingleChart({
       </div>
 
       {/* Metadata Tags */}
-      <div className={unstyled ? "" : "mt-4 flex flex-wrap gap-2"}>
+      <div className={cls("mt-4 flex flex-wrap gap-2", classNames.tags)}>
         <span
-          className={
-            unstyled
-              ? ""
-              : "rounded bg-white/10 px-2 py-0.5 text-xs text-gray-400"
-          }
+          className={cls(
+            "rounded bg-white/10 px-2 py-0.5 text-xs text-gray-400",
+            classNames.tag,
+          )}
         >
           X: {chart.xAxis}
         </span>
         <span
-          className={
-            unstyled
-              ? ""
-              : "rounded bg-white/10 px-2 py-0.5 text-xs text-gray-400"
-          }
+          className={cls(
+            "rounded bg-white/10 px-2 py-0.5 text-xs text-gray-400",
+            classNames.tag,
+          )}
         >
           Y: {chart.yAxis}
         </span>
         {chart.groupBy && (
           <span
-            className={
-              unstyled
-                ? ""
-                : "rounded bg-cyan-500/20 px-2 py-0.5 text-xs text-cyan-300"
-            }
+            className={cls(
+              "rounded bg-cyan-500/20 px-2 py-0.5 text-xs text-cyan-300",
+              classNames.tag,
+            )}
           >
             Group: {chart.groupBy}
           </span>
         )}
         {chart.aggregation && chart.aggregation !== "none" && (
           <span
-            className={
-              unstyled
-                ? ""
-                : "rounded bg-violet-500/20 px-2 py-0.5 text-xs text-violet-300"
-            }
+            className={cls(
+              "rounded bg-violet-500/20 px-2 py-0.5 text-xs text-violet-300",
+              classNames.tag,
+            )}
           >
             {chart.aggregation}
           </span>
         )}
         <span
-          className={
-            unstyled
-              ? ""
-              : "rounded bg-white/10 px-2 py-0.5 text-xs text-gray-400"
-          }
+          className={cls(
+            "rounded bg-white/10 px-2 py-0.5 text-xs text-gray-400",
+            classNames.tag,
+          )}
         >
           {processedData.length} items
         </span>
         {isMultiSeries && (
           <span
-            className={
-              unstyled
-                ? ""
-                : "rounded bg-emerald-500/20 px-2 py-0.5 text-xs text-emerald-300"
-            }
+            className={cls(
+              "rounded bg-emerald-500/20 px-2 py-0.5 text-xs text-emerald-300",
+              classNames.tag,
+            )}
           >
             {seriesKeys.length} series
           </span>

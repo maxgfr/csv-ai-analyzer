@@ -31,6 +31,7 @@ export type {
   SortOrder,
   ChartDataPoint,
   ChartTheme,
+  ChartClassNames,
 } from "./types";
 export { defaultDarkTheme, defaultLightTheme } from "./types";
 
