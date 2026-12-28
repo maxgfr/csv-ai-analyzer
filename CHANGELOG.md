@@ -1,3 +1,9 @@
+## [2.3.1](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.3.0...v2.3.1) (2026-12-28)
+
+### Bug Fixes
+
+* **ai:** send a chart schema that OpenAI accepts ([25264cc](https://github.com/maxgfr/csv-ai-analyzer/commit/25264ccab4ae8820a09c4efb18790fd432c51f4d))
+
 # [2.3.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.6...v2.3.0) (2026-12-28)
 
 ### Features
