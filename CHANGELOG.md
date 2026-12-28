@@ -1,3 +1,11 @@
+# [2.3.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.6...v2.3.0) (2026-12-28)
+
+### Features
+
+* **charts:** give a class to the control that limits the results ([a2270b3](https://github.com/maxgfr/csv-ai-analyzer/commit/a2270b342ba56d63de5ea59b82569dfc628b56f5))
+* **charts:** give classes to the parts of a chart, and one color to its bars ([d1d622c](https://github.com/maxgfr/csv-ai-analyzer/commit/d1d622c98babd012f6911aed7e2d6c415eb81206))
+* **ui:** turn the page into a workspace with the AI panel beside the data ([aed664a](https://github.com/maxgfr/csv-ai-analyzer/commit/aed664a35f4163d56664defa40782a202f7663be))
+
 ## [2.2.6](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.2.5...v2.2.6) (2026-12-26)
 
 ### Bug Fixes
