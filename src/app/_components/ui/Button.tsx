@@ -4,11 +4,11 @@ import { cx } from "./cx";
 
 const VARIANTS = {
   primary:
-    "border-transparent bg-primary text-primary-foreground hover:opacity-85",
+    "border-transparent bg-primary text-primary-foreground hover:opacity-88",
   secondary:
     "border-line-strong bg-background text-foreground hover:bg-hover [&_svg]:text-muted",
   ghost:
-    "border-transparent max-sm:px-2 text-muted hover:bg-hover hover:text-foreground aria-expanded:bg-selected aria-expanded:text-foreground",
+    "border-transparent max-sm:px-2 text-muted hover:bg-hover hover:text-foreground aria-expanded:bg-accent-soft aria-expanded:text-accent aria-pressed:text-accent",
   danger:
     "border-transparent text-muted hover:bg-danger-soft hover:text-danger",
 };

@@ -84,8 +84,31 @@ export default function LegalPage() {
                   Your API key stays in your browser (see below): it is sent
                   only to the AI provider you chose, never to us
                 </li>
-                <li>When you close the browser tab, all data is gone</li>
+                <li>
+                  When you close the browser tab, all data is gone, unless you
+                  saved or shared the analysis yourself
+                </li>
               </ol>
+            </div>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-semibold">Shared Analyses</h2>
+            <div className="text-muted mt-3 space-y-3">
+              <p>
+                &quot;Copy a link&quot; and &quot;Save as a file&quot; upload
+                nothing. The link and the file contain the rows, the charts, the
+                answers and the chat, compressed but not encrypted: whoever has
+                one can read them. Your API key is never included.
+              </p>
+              <p>
+                The content of a link is in the part of the address after{" "}
+                <code className="bg-selected text-foreground rounded px-1 text-xs">
+                  #
+                </code>
+                , which browsers do not send to this site. It does stay in your
+                browser history, and in the app you send the link with.
+              </p>
             </div>
           </section>
 
@@ -154,8 +177,8 @@ export default function LegalPage() {
                   <code className="bg-selected text-foreground rounded px-1 text-xs">
                     localStorage
                   </code>
-                  : provider, model, response language, custom endpoint, theme,
-                  and whether the chat sends rows
+                  : provider, model, response language, custom endpoint, theme
+                  and its colors, and whether the chat sends rows
                 </li>
                 <li>
                   The key is never sent to this site: it only travels, over

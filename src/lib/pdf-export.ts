@@ -1,3 +1,4 @@
+import { DARK_TO_LIGHT } from "./chart-themes";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { incompleteNote } from "./chat-store";
@@ -678,7 +679,7 @@ const LIGHT_COLOR_PAIRS: [string, string][] = (() => {
     "accentDanger",
   ] as const)
     pairs.push([defaultDarkTheme[key], defaultLightTheme[key]]);
-  return pairs;
+  return [...pairs, ...DARK_TO_LIGHT];
 })();
 
 /**

@@ -13,13 +13,21 @@ import {
 import { toast } from "sonner";
 import {
   ArrowUp,
+  ChartLine,
   Check,
   Copy,
   Download,
+  GitCompareArrows,
+  Lightbulb,
   Loader2,
+  MessageSquareText,
   RefreshCw,
+  ScanText,
+  ScatterChart,
   Square,
   Trash2,
+  TriangleAlert,
+  type LucideIcon,
 } from "lucide-react";
 import {
   type CSVData,
@@ -84,6 +92,14 @@ interface AIAnalysisProps {
     error: string | null,
   ) => void;
 }
+
+const QUESTION_ICONS: Record<SuggestedQuestion["category"], LucideIcon> = {
+  trend: ChartLine,
+  comparison: GitCompareArrows,
+  correlation: ScatterChart,
+  anomaly: TriangleAlert,
+  insight: Lightbulb,
+};
 
 const SEVERITY = {
   low: { label: "Low", tone: "neutral" },
@@ -466,7 +482,7 @@ export function AIAnalysis({
 
           // Try to generate a chart if the query seems chart-related (async, non-blocking)
           const chartKeywords =
-            /chart|graph|plot|visuali[sz]e|trend|distribution|histogram|pie|bar|scatter|compare/i;
+            /chart|graph|plot|visuali[sz]e|trend|distribution|histogram|pie|bar|scatter|compare|courbe|camembert|diagram|gr[aá]fic|grafi[ck]/i;
           if (chartKeywords.test(currentPrompt)) {
             void generateCustomChart(
               config,
@@ -564,14 +580,20 @@ export function AIAnalysis({
             {
               id: "summary",
               label: "Summary",
+              icon: <ScanText aria-hidden="true" />,
               badge: effectiveSummaryError && errorDot,
             },
             {
               id: "anomalies",
               label: "Anomalies",
+              icon: <TriangleAlert aria-hidden="true" />,
               badge: effectiveAnomaliesError && errorDot,
             },
-            { id: "custom", label: "Chat" },
+            {
+              id: "custom",
+              label: "Chat",
+              icon: <MessageSquareText aria-hidden="true" />,
+            },
           ]}
         />
         {hasReport && (
@@ -610,6 +632,7 @@ export function AIAnalysis({
         {!ai.ready && !hasReport ? (
           <Panel>
             <Empty
+              icon={MessageSquareText}
               title="Connect a model to analyze this file"
               action={connectAction}
             >
@@ -638,7 +661,7 @@ export function AIAnalysis({
                     <h3 className="text-ui mb-1.5 font-semibold">
                       Key Insights
                     </h3>
-                    <ul className="marker:text-faint list-disc space-y-1.5 pl-4">
+                    <ul className="marker:text-accent list-disc space-y-1.5 pl-4">
                       {summaryResult.keyInsights.map((insight, i) => (
                         <li key={`insight-${i}`}>
                           <MarkdownRenderer content={insight} />
@@ -667,6 +690,7 @@ export function AIAnalysis({
               <Skeleton />
             ) : (
               <Empty
+                icon={ScanText}
                 title="What is in this file"
                 action={
                   <Button
@@ -754,6 +778,7 @@ export function AIAnalysis({
               <Skeleton />
             ) : (
               <Empty
+                icon={TriangleAlert}
                 title="Values that look wrong"
                 action={
                   <Button
@@ -778,7 +803,7 @@ export function AIAnalysis({
               className="min-h-0 flex-1 overflow-y-auto p-4"
             >
               {customHistory.length === 0 && !isLoadingCustom ? (
-                <div className="flex min-h-full flex-col justify-end gap-1">
+                <div className="flex min-h-full flex-col justify-end gap-2">
                   {isLoadingSuggestions ? (
                     <p className="text-muted text-xs">
                       Loading suggested questions...
@@ -788,16 +813,23 @@ export function AIAnalysis({
                       <p className="text-muted mb-1 text-xs">
                         Try one of these questions:
                       </p>
-                      {suggestedQuestions.map((q, i) => (
-                        <button
-                          key={`suggestion-${i}`}
-                          type="button"
-                          onClick={() => setCustomPrompt(q.question)}
-                          className="text-ui hover:bg-hover -mx-2 rounded-lg px-2 py-1.5 text-left transition-colors"
-                        >
-                          {q.question}
-                        </button>
-                      ))}
+                      {suggestedQuestions.map((q, i) => {
+                        const Icon = QUESTION_ICONS[q.category];
+                        return (
+                          <button
+                            key={`suggestion-${i}`}
+                            type="button"
+                            onClick={() => setCustomPrompt(q.question)}
+                            className="border-line text-ui hover:border-accent-line hover:bg-accent-soft flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-pretty transition-colors"
+                          >
+                            <Icon
+                              className="text-accent mt-0.5 size-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            {q.question}
+                          </button>
+                        );
+                      })}
                     </>
                   ) : (
                     <p className="text-ui text-muted">
@@ -1014,16 +1046,23 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 function Empty({
+  icon: Icon,
   title,
   action,
   children,
 }: {
+  icon: LucideIcon;
   title: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-1 flex-col items-start justify-center gap-4">
+      <Icon
+        className="text-accent size-6"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
       <div className="max-w-prose">
         <h3 className="font-semibold">{title}</h3>
         <p className="text-ui text-muted mt-1 text-pretty">{children}</p>
@@ -1035,7 +1074,7 @@ function Empty({
 
 function Question({ children }: { children: ReactNode }) {
   return (
-    <p className="bg-selected text-ui ml-auto w-fit max-w-[85%] rounded-xl px-3 py-2 wrap-anywhere whitespace-pre-wrap">
+    <p className="bg-accent-soft text-ui ml-auto w-fit max-w-[85%] rounded-xl px-3 py-2 wrap-anywhere whitespace-pre-wrap">
       {children}
     </p>
   );

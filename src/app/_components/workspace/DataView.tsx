@@ -2,8 +2,10 @@
 
 import { lazy, Suspense, useState } from "react";
 import { FileCog } from "lucide-react";
+import type { ColumnProfile } from "~/lib/column-profile";
 import type { CSVData, CSVSettings } from "~/lib/csv-parser";
 import type { ImportSource } from "~/lib/data-tasks";
+import { useDataTask } from "~/lib/use-data-task";
 import { DataQuality } from "../DataQuality";
 import { DataTable } from "../DataTable";
 import { FileUpload } from "../FileUpload";
@@ -14,6 +16,9 @@ import { Dialog } from "../ui/Dialog";
 const DataTransform = lazy(() =>
   import("../DataTransform").then((m) => ({ default: m.DataTransform })),
 );
+
+/** Until they are computed: the table keeps their place. */
+const NO_PROFILES: ColumnProfile[] = [];
 
 interface DataViewProps {
   /** The file as it was read. */
@@ -45,6 +50,7 @@ export function DataView({
   onPendingChange,
 }: DataViewProps) {
   const [importing, setImporting] = useState(false);
+  const quality = useDataTask("quality", data);
   const closeImport = () => setImporting(false);
   return (
     <>
@@ -68,13 +74,14 @@ export function DataView({
                   icon={<FileCog aria-hidden="true" />}
                   onClick={() => setImporting(true)}
                 >
-                  <span className="max-sm:sr-only">Reimport</span>
+                  <span className="max-2xl:sr-only">Reimport</span>
                   <span className="sr-only"> with different settings</span>
                 </Button>
               )}
             </>
           }
-          status={<DataQuality data={data} />}
+          status={<DataQuality data={data} task={quality} />}
+          profiles={quality.result?.profiles ?? NO_PROFILES}
         />
       </FullscreenCard>
       {importing && source && (

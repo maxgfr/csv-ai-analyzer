@@ -7,12 +7,31 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { ChevronUp, ChevronDown, Search } from "lucide-react";
+import {
+  CalendarDays,
+  ChartNoAxesColumn,
+  ChevronDown,
+  ChevronUp,
+  Hash,
+  Search,
+  ToggleLeft,
+  Type,
+} from "lucide-react";
+import type { ColumnProfile } from "~/lib/column-profile";
 import { useTableRows } from "~/lib/use-data-task";
 import type { CSVData } from "~/lib/csv-parser";
+import { ColumnOverview } from "./ColumnOverview";
+import { Button } from "./ui/Button";
 import { Input, Select } from "./ui/Field";
 import { Pager } from "./ui/Pager";
 import { cx } from "./ui/cx";
+
+const TYPE_ICONS = {
+  number: Hash,
+  date: CalendarDays,
+  boolean: ToggleLeft,
+  string: Type,
+};
 
 interface DataTableProps {
   data: CSVData;
@@ -20,9 +39,12 @@ interface DataTableProps {
   toolbar?: ReactNode;
   /** Shown under the table, before the page controls. */
   status?: ReactNode;
+  /** The shape of each column, in the order of the columns, once computed. */
+  profiles?: ColumnProfile[];
 }
 
-export function DataTable({ data, toolbar, status }: DataTableProps) {
+export function DataTable({ data, toolbar, status, profiles }: DataTableProps) {
+  const [overview, setOverview] = useState(true);
   // By name, so a sort survives columns being added, removed or reordered
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -73,7 +95,7 @@ export function DataTable({ data, toolbar, status }: DataTableProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-line flex flex-wrap items-center gap-1.5 border-b py-2 pr-11 pl-3">
-        <div className="relative max-sm:basis-full sm:w-60">
+        <div className="relative max-sm:basis-3/4 sm:w-60">
           <Search
             className="text-faint pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
             aria-hidden="true"
@@ -96,6 +118,15 @@ export function DataTable({ data, toolbar, status }: DataTableProps) {
             your filters keep.
           </p>
         </div>
+        <Button
+          variant="ghost"
+          icon={<ChartNoAxesColumn aria-hidden="true" />}
+          aria-pressed={overview}
+          onClick={() => setOverview(!overview)}
+          title="Show the shape of each column under its name"
+        >
+          <span className="max-2xl:sr-only">Overview</span>
+        </Button>
         {toolbar}
       </div>
 
@@ -110,45 +141,56 @@ export function DataTable({ data, toolbar, status }: DataTableProps) {
             <tr>
               <th
                 scope="col"
-                className="border-line-strong bg-background sticky top-0 z-10 w-px border-b py-0 pr-2 pl-3"
+                className="border-line-strong bg-panel sticky top-0 z-10 w-px border-b py-0 pr-2 pl-3"
               >
                 <span className="sr-only">Row</span>
               </th>
-              {data.headers.map((header, i) => (
-                <th
-                  scope="col"
-                  aria-sort={
-                    sort?.column === header
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : "none"
-                  }
-                  key={`header-${header}-${i}`}
-                  className="border-line-strong bg-background sticky top-0 z-10 border-b p-0 font-medium"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSort(header)}
-                    className={cx(
-                      "hover:bg-hover flex h-9 w-full items-center gap-1.5 px-3 whitespace-nowrap focus-visible:-outline-offset-2",
-                      // The name lines up with the numbers under it
-                      isNumber[i] && "flex-row-reverse",
-                    )}
+              {data.headers.map((header, i) => {
+                const type = data.columns[i]?.type ?? "string";
+                const TypeIcon = TYPE_ICONS[type];
+                return (
+                  <th
+                    scope="col"
+                    aria-sort={
+                      sort?.column === header
+                        ? sortDirection === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    key={`header-${header}-${i}`}
+                    className="border-line-strong bg-panel sticky top-0 z-10 border-b p-0 align-top font-medium"
                   >
-                    <span className="max-w-64 truncate">{header}</span>
-                    <span className="text-faint text-[11px] font-normal">
-                      {data.columns[i]?.type ?? "string"}
-                    </span>
-                    {sort?.column === header &&
-                      (sortDirection === "asc" ? (
-                        <ChevronUp className="text-accent size-3.5" />
-                      ) : (
-                        <ChevronDown className="text-accent size-3.5" />
-                      ))}
-                  </button>
-                </th>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => handleSort(header)}
+                      className={cx(
+                        "hover:bg-hover flex h-9 w-full items-center gap-1.5 px-3 whitespace-nowrap focus-visible:-outline-offset-2",
+                        // The name lines up with the numbers under it
+                        isNumber[i] && "justify-end",
+                      )}
+                    >
+                      <span className="max-w-64 truncate">{header}</span>
+                      <span className="order-first flex" title={type}>
+                        <TypeIcon
+                          className="text-accent size-3.5"
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="sr-only">{type}</span>
+                      {sort?.column === header &&
+                        (sortDirection === "asc" ? (
+                          <ChevronUp className="text-accent size-3.5" />
+                        ) : (
+                          <ChevronDown className="text-accent size-3.5" />
+                        ))}
+                    </button>
+                    {overview && profiles !== undefined && (
+                      <ColumnOverview profile={profiles?.[i]} type={type} />
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

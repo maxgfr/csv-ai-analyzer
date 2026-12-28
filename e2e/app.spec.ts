@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import {
   openView,
+  setTheme,
   slowWorker,
   storageDump,
   useStaticCatalog,
@@ -133,14 +134,14 @@ test("manual charts, chart exports, PDF, theme and keyboard fullscreen", async (
   await expect(
     page.getByRole("dialog", { name: "Fullscreen view" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Switch to Light theme" }).click();
+  await setTheme(page, "Switch to Light theme");
   await expect(page.locator("html")).toHaveClass(/light/);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: testInfo.outputPath("light.png"),
     fullPage: testInfo.project.name !== "mobile",
   });
-  await page.getByRole("button", { name: "Switch to Dark theme" }).click();
+  await setTheme(page, "Switch to Dark theme");
   await page.screenshot({
     path: testInfo.outputPath("dark.png"),
     fullPage: testInfo.project.name !== "mobile",
@@ -153,6 +154,7 @@ test("manual charts, chart exports, PDF, theme and keyboard fullscreen", async (
   // The charts are in the report even when another view is on screen
   await openView(page, "Data");
   const pdf = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   await page.getByTitle("Export full report as PDF").click();
   const file = await pdf;
   expect(file.suggestedFilename()).toMatch(/\.pdf$/);
@@ -218,7 +220,7 @@ test("sample data works and settings persist across reloads", async ({
   await expect(
     page.getByRole("tab", { name: "Data", exact: true, selected: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Switch to Light theme" }).click();
+  await setTheme(page, "Switch to Light theme");
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/light/);
 });
@@ -571,4 +573,44 @@ test("each view keeps its state, and the page never scrolls sideways", async ({
   );
   await openView(page, "AI");
   expect(await fits()).toBe(true);
+});
+
+test("the color theme is kept after a reload, in both modes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const accent = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--accent"),
+    );
+  await setTheme(page, "Switch to Light theme");
+  const before = await accent();
+  await setTheme(page, "Forest theme");
+  const light = await accent();
+  expect(light).not.toBe(before);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "forest");
+  expect(await accent()).toBe(light);
+  await setTheme(page, "Switch to Dark theme");
+  expect(await accent()).not.toBe(light);
+});
+
+test("a page older than the last deployment reloads itself", async ({
+  page,
+}) => {
+  let visits = 0;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) visits++;
+  });
+  // A script asked for by the page is gone, as after a deployment
+  await page.route("**/_next/static/chunks/*.js*", (route) =>
+    visits === 1 ? route.fulfill({ status: 404, body: "" }) : route.continue(),
+  );
+  await page.goto("/");
+  await expect.poll(() => visits).toBe(2);
+  await page.getByRole("button", { name: "Sales data", exact: true }).click();
+  await expect(
+    page.getByRole("tab", { name: "Data", exact: true, selected: true }),
+  ).toBeVisible();
+  expect(visits).toBe(2);
 });

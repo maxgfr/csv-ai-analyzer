@@ -1,14 +1,20 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { useDataTask } from "~/lib/use-data-task";
+import type { useDataTask } from "~/lib/use-data-task";
 import type { CSVData } from "~/lib/csv-parser";
+import { describeProfile } from "./ColumnOverview";
 import { Button } from "./ui/Button";
 import { cx } from "./ui/cx";
 
 /** One line on the state of the data, that unfolds into the detail per column. */
-export function DataQuality({ data }: { data: CSVData }) {
-  const { result, pending, error } = useDataTask("quality", data);
+export function DataQuality({
+  data,
+  task: { result, pending, error },
+}: {
+  data: CSVData;
+  task: ReturnType<typeof useDataTask<"quality">>;
+}) {
   const [open, setOpen] = useState(false);
   const missing = result?.columns.reduce((sum, c) => sum + c.missing, 0) ?? 0;
   const invalid = result?.columns.reduce((sum, c) => sum + c.invalid, 0) ?? 0;
@@ -25,6 +31,7 @@ export function DataQuality({ data }: { data: CSVData }) {
               <thead className="text-muted">
                 <tr>
                   <th className="h-7 pr-4 font-medium">Column</th>
+                  <th className="h-7 px-4 font-medium">Values</th>
                   <th className="h-7 px-4 text-right font-medium">Missing</th>
                   <th className="h-7 pl-4 text-right font-medium">
                     Type mismatches
@@ -32,7 +39,7 @@ export function DataQuality({ data }: { data: CSVData }) {
                 </tr>
               </thead>
               <tbody className="tabular-nums">
-                {result.columns.map((c) => (
+                {result.columns.map((c, i) => (
                   <tr key={c.name}>
                     <th
                       scope="row"
@@ -40,9 +47,15 @@ export function DataQuality({ data }: { data: CSVData }) {
                     >
                       {c.name}
                     </th>
-                    {[c.missing, c.invalid].map((count, i) => (
+                    <td className="border-line text-muted h-7 border-t px-4 whitespace-nowrap">
+                      {describeProfile(
+                        result.profiles[i]!,
+                        data.columns[i]?.type,
+                      )}
+                    </td>
+                    {[c.missing, c.invalid].map((count, j) => (
                       <td
-                        key={i}
+                        key={j}
                         className={cx(
                           "border-line h-7 border-t px-4 text-right last:pr-0",
                           count ? "text-warning font-medium" : "text-faint",

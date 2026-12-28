@@ -1,3 +1,4 @@
+import { chartTheme } from "./chart-themes";
 import { describe, expect, it } from "vitest";
 import {
   chatEntriesForPDF,
@@ -66,6 +67,20 @@ describe("chart capture colors", () => {
       '<text fill="#64748b">x</text><line stroke="#e2e8f0"/><rect fill="#7c3aed" style="fill: #0f172a;"/>',
     );
   });
+});
+
+it("prints the app's dark charts with the colors of its light ones", () => {
+  const dark = chartTheme("dark", "clay");
+  const light = chartTheme("light", "clay");
+  for (const key of ["text", "textMuted", "gridStroke"] as const)
+    expect(toLightColors(`<text fill="${dark[key]}"/>`)).toBe(
+      `<text fill="${light[key]}"/>`,
+    );
+  dark.colors.forEach((color, i) =>
+    expect(toLightColors(`<rect fill="${color}"/>`)).toBe(
+      `<rect fill="${light.colors[i]}"/>`,
+    ),
+  );
 });
 
 describe("chat history in the PDF", () => {

@@ -135,7 +135,7 @@ export function CSVCompare({
     );
 
   const HEAD =
-    "sticky top-0 z-10 h-8 border-b border-line-strong bg-background px-3 text-left font-medium whitespace-nowrap";
+    "sticky top-0 z-10 h-8 border-b border-line-strong bg-panel px-3 text-left font-medium whitespace-nowrap";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-line flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-2 pr-11 pl-3">

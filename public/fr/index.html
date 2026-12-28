@@ -23,7 +23,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CSV AI Analyzer","url":"https://csv-ai-analyzer.maxgfr.fr/","description":"Ouvrez un CSV ou un fichier Excel dans le navigateur : résumé, graphiques, anomalies et réponses à vos questions, avec votre clé d’IA ou un modèle local.","image":"https://csv-ai-analyzer.maxgfr.fr/og.png","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":["en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":"https://github.com/maxgfr/csv-ai-analyzer","author":{"@type":"Person","name":"Maxime Golfier","url":"https://maxgfr.fr/"}}</script>
 <link rel="icon" href="../icon.svg">
 <style>
-:root{color-scheme:light dark;--accent:#1b5fd0;--bg:#fff;--fg:#18181b;--soft:#57575f;--line:#e6e6e9}
+:root{color-scheme:light dark;--accent:#1550cf;--bg:#fff;--fg:#18181b;--soft:#57575f;--line:#e6e6e9}
 @media (prefers-color-scheme:dark){:root{--accent:#5b9bff;--bg:#000;--fg:#ededed;--soft:#a3a3a3;--line:#1f1f1f}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.6 system-ui,sans-serif}
 main,header,footer{max-width:42rem;margin:0 auto;padding:0 1.25rem}header{display:flex;align-items:center;gap:.75rem;padding-top:2rem}
@@ -31,7 +31,7 @@ header img{width:2.5rem;height:2.5rem;border-radius:.5rem}header a.name{color:in
 h1{font-size:clamp(1.75rem,1.3rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:2.5rem 0 1rem;text-wrap:balance}
 h2{font-size:1.25rem;line-height:1.3;margin:2.5rem 0 .5rem}h3{font-size:1.0625rem;margin:1.25rem 0 .25rem}p{margin:.5rem 0;text-wrap:pretty}ul{padding-left:1.25rem}li{margin:.25rem 0}
 a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:.25rem}
-a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.5rem;background:var(--fg);color:var(--bg);font-weight:600;text-decoration:none}
+a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.5rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
 footer{margin-top:3rem;padding-top:1.25rem;padding-bottom:3rem;border-top:1px solid var(--line);color:var(--soft)}
 code{font-size:.9em;overflow-wrap:anywhere}
 </style>
@@ -49,16 +49,20 @@ code{font-size:.9em;overflow-wrap:anywhere}
 <h2>Ce qui marche sans IA</h2>
 <ul>
 <li>Le tableau, avec le tri et la recherche.</li>
+<li>Un aperçu de chaque colonne sous son nom : répartition des nombres, valeurs les plus fréquentes, cellules vides.</li>
 <li>Le contrôle de la qualité : valeurs manquantes et lignes en double.</li>
 <li>Les filtres et les colonnes masquées, avec un export CSV du résultat.</li>
 <li>La comparaison de deux fichiers.</li>
 </ul>
+<h2>Garder et partager une analyse</h2>
+<p>Le menu Share copie un lien qui contient les lignes, les graphiques, les réponses et le chat. Au-delà d’une certaine taille, il enregistre le tout dans un fichier .csvai, à déposer sur la page d’accueil pour le rouvrir.</p>
+<p>Rien n’est envoyé au site. En revanche, le lien et le fichier contiennent vos données : toute personne qui les reçoit peut les lire. Votre clé n’y figure jamais.</p>
 <h2>Ce qui est envoyé à l’IA</h2>
 <p>Le site n’a pas de serveur qui recevrait votre fichier. En revanche, dès que vous utilisez l’IA, votre navigateur envoie au fournisseur les noms des colonnes, des statistiques et des lignes du fichier : les 5 premières pour le résumé et les graphiques, les 50 premières pour les anomalies. Le chat en envoie davantage, jusqu’à 20 000 caractères ; il indique combien de lignes partent et permet de ne pas les joindre.</p>
 <p>Avec un modèle local, par exemple Ollama ou LM Studio, rien ne quitte votre ordinateur. Choisissez cette solution pour des données de clients ou de salariés.</p>
 <p>Votre clé est chiffrée dans le navigateur et oubliée à la fermeture de l’onglet, sauf si vous demandez à la garder.</p>
 <h2>Limites</h2>
-<p>L’IA travaille sur un résumé et quelques lignes, et ne relit pas chaque ligne d’un grand fichier. Vérifiez un chiffre important dans le tableau. Les anciens fichiers .xls ne sont pas lus : enregistrez-les en .xlsx. Ni le fichier ni les réponses ne sont conservés quand vous fermez l’onglet.</p>
+<p>L’IA travaille sur un résumé et quelques lignes, et ne relit pas chaque ligne d’un grand fichier. Vérifiez un chiffre important dans le tableau. Les anciens fichiers .xls ne sont pas lus : enregistrez-les en .xlsx. Quand vous fermez l’onglet, le fichier et les réponses sont oubliés, sauf si vous avez copié un lien ou enregistré l’analyse.</p>
 <h2>Questions</h2>
 <h3>Combien cela coûte-t-il ?</h3>
 <p>Le site est gratuit. Votre fournisseur d’IA facture chaque demande sur votre clé ; un modèle local ne coûte rien.</p>

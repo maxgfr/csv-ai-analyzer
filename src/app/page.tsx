@@ -6,6 +6,7 @@ import { FullscreenCard } from "./_components/FullscreenCard";
 import { APIKeyButton } from "~/app/_components/APIKeySettings";
 import { ClientOnly } from "./_components/ClientOnly";
 import { LandingPage } from "./_components/landing/LandingPage";
+import { ShareMenu } from "./_components/ShareMenu";
 import { DataView } from "./_components/workspace/DataView";
 import { Workspace } from "./_components/workspace/Workspace";
 
@@ -56,6 +57,12 @@ import { NO_USABLE_CHART } from "~/lib/chart-validation";
 import { useRequestScope } from "~/lib/use-request-scope";
 import { useAIConfig } from "~/lib/use-ai-config";
 import type { ImportSource } from "~/lib/data-tasks";
+import {
+  hasSharedAnalysis,
+  openAnalysisFile,
+  openAnalysisLink,
+  type SharedAnalysis,
+} from "~/lib/share";
 
 export default function HomePage() {
   const [sourceVersion, setSourceVersion] = useState(0);
@@ -238,6 +245,7 @@ export default function HomePage() {
   });
 
   const handleClearFile = () => {
+    dropSharedLink();
     setAsideRef.current.clear();
     resetAnalysis();
     setSource(undefined);
@@ -255,9 +263,87 @@ export default function HomePage() {
       `${question} Your AI analysis, charts and chat will be lost.`,
     );
 
+  /** The address holds a shared analysis: it goes away with it. */
+  const dropSharedLink = () => {
+    if (hasSharedAnalysis(window.location.hash))
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+  };
+
+  const getSharedAnalysis = (): SharedAnalysis => ({
+    fileName: currentFileName ?? "analysis",
+    data: effectiveData!,
+    summary: analysisResults.summary,
+    anomalies: analysisResults.anomalies,
+    charts: suggestionsRef.current,
+    selectedCharts: generatedCharts.map((chart) => chart.id),
+    chat: chatWithPendingAnswer(),
+  });
+
+  const showSharedAnalysis = (shared: SharedAnalysis) => {
+    setAsideRef.current.clear();
+    resetAnalysis();
+    setSource(undefined);
+    setSourceVersion((v) => v + 1);
+    setWorkingData(null);
+    // The filters start again: without this, their change would set aside
+    // the results that are being opened
+    setTransformKey("");
+    appliedTransformKey.current = "";
+    setCsvData(shared.data);
+    setCurrentFileName(shared.fileName);
+    setAnalysisResults({
+      summary: shared.summary,
+      anomalies: shared.anomalies,
+      charts: shared.charts,
+      selectedCharts: shared.selectedCharts,
+    });
+    restoreChatHistory(shared.chat, shared.summary ? "summary" : "custom");
+    toast.success("Analysis opened", {
+      description: `${shared.fileName}, ${shared.data.rowCount} rows`,
+    });
+  };
+
+  const handleOpenAnalysis = async (opening: Promise<SharedAnalysis>) => {
+    try {
+      showSharedAnalysis(await opening);
+    } catch (error) {
+      dropSharedLink();
+      toast.error("Unable to open this analysis", {
+        description: error instanceof Error ? error.message : undefined,
+        duration: 10_000,
+        id: "open-analysis",
+      });
+    }
+  };
+
+  // A shared link: opened with the page, or pasted in a tab already on it
+  const openLinkRef = useRef<() => void>(() => {});
+  openLinkRef.current = () => {
+    if (hasSharedAnalysis(window.location.hash))
+      void handleOpenAnalysis(openAnalysisLink(window.location.hash));
+  };
+  useEffect(() => {
+    openLinkRef.current();
+    const onHashChange = () => {
+      if (!hasSharedAnalysis(window.location.hash)) return;
+      if (confirmLosingResultsRef.current("Open the shared analysis?"))
+        openLinkRef.current();
+      else dropSharedLink();
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
   const handleBack = () => {
     if (confirmLosingResults("Load a different file?")) handleClearFile();
   };
+
+  const confirmLosingResultsRef = useRef(confirmLosingResults);
+  confirmLosingResultsRef.current = confirmLosingResults;
 
   /** False when the user prefers to keep the results they have. */
   const handleReimport = (...loaded: Parameters<typeof handleDataLoaded>) => {
@@ -271,6 +357,7 @@ export default function HomePage() {
     fileName: string,
     imported?: ImportSource,
   ) => {
+    dropSharedLink();
     setAsideRef.current.clear();
     resetAnalysis();
     setSource(imported);
@@ -513,6 +600,9 @@ export default function HomePage() {
         onApiSettingsChange={setApiSettings}
         onClearFile={handleClearFile}
         onDataLoaded={handleDataLoaded}
+        onOpenAnalysis={(file) =>
+          void handleOpenAnalysis(openAnalysisFile(file))
+        }
       />
     );
 
@@ -531,10 +621,16 @@ export default function HomePage() {
       <Workspace
         fileName={currentFileName}
         rowCount={csvData.rowCount}
+        columnCount={csvData.headers.length}
         chartCount={generatedCharts.length}
         onBack={handleBack}
-        onExportPDF={handleGlobalPDFExport}
-        exportDisabled={isTransforming}
+        share={
+          <ShareMenu
+            getAnalysis={getSharedAnalysis}
+            onExportPDF={() => void handleGlobalPDFExport()}
+            disabled={isTransforming}
+          />
+        }
         run={{
           running: isAnalyzingAll,
           disabled: aiDisabled || isChatStreaming || !hasValidConfig,

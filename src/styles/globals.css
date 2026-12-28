@@ -2,9 +2,10 @@
 @import "highlight.js/styles/atom-one-dark.css";
 
 /* ======== Tokens ========
-   Components use these names only (bg-panel, text-muted, border-line…), so both
-   themes are defined here and nowhere else. The accent marks focus, selection
-   and links; primary buttons are the foreground color. */
+   Components use these names only (bg-panel, text-muted, border-line…). A theme
+   is a hue for the greys and an accent; light and dark are built from them, so
+   a new theme is one block at the end of this section, and its name in
+   src/lib/palettes.ts. The accent marks actions, focus, selection and data. */
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
@@ -12,6 +13,7 @@
   --text-ui: 0.8125rem;
   --text-ui--line-height: 1.25rem;
 
+  --color-chrome: var(--chrome);
   --color-background: var(--background);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
@@ -26,6 +28,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -37,53 +40,96 @@
 @layer base {
   /* Dark (default) */
   :root {
-    --background: #000000;
-    --panel: #0a0a0a;
-    --raised: #111111;
-    --foreground: #ededed;
-    --muted: #a3a3a3;
-    --faint: #8c8c8c;
-    --line: #1f1f1f;
-    --line-strong: #333333;
-    --hover: #161616;
-    --selected: #222222;
-    --primary: #ededed;
-    --primary-foreground: #0a0a0a;
-    --accent: #5b9bff;
-    --accent-soft: #0d1d38;
+    --chrome: oklch(0.155 calc(0.012 * var(--tint)) var(--hue));
+    --background: oklch(0.185 calc(0.012 * var(--tint)) var(--hue));
+    --panel: oklch(0.215 calc(0.014 * var(--tint)) var(--hue));
+    --raised: oklch(0.235 calc(0.015 * var(--tint)) var(--hue));
+    --foreground: oklch(0.95 calc(0.006 * var(--tint)) var(--hue));
+    --muted: oklch(0.74 calc(0.014 * var(--tint)) var(--hue));
+    --faint: oklch(0.665 calc(0.016 * var(--tint)) var(--hue));
+    --line: oklch(0.275 calc(0.016 * var(--tint)) var(--hue));
+    --line-strong: oklch(0.37 calc(0.018 * var(--tint)) var(--hue));
+    --hover: oklch(0.235 calc(0.016 * var(--tint)) var(--hue));
+    --selected: oklch(0.29 calc(0.02 * var(--tint)) var(--hue));
+    --accent: var(--accent-dark);
+    --primary: var(--accent);
+    --primary-foreground: oklch(0.17 calc(0.02 * var(--tint)) var(--hue));
     --success: #4cc38a;
-    --success-soft: #0a2016;
+    --success-soft: #0f2a1d;
     --warning: #eba63f;
-    --warning-soft: #271a06;
+    --warning-soft: #2e2009;
     --danger: #ff7a75;
-    --danger-soft: #2c1010;
+    --danger-soft: #361516;
 
     color-scheme: dark;
   }
 
   html.light {
+    --chrome: oklch(0.957 calc(0.012 * var(--tint)) var(--hue));
     --background: #ffffff;
-    --panel: #fafafa;
+    --panel: oklch(0.982 calc(0.005 * var(--tint)) var(--hue));
     --raised: #ffffff;
-    --foreground: #18181b;
-    --muted: #57575f;
-    --faint: #6c6c75;
-    --line: #e6e6e9;
-    --line-strong: #d0d0d6;
-    --hover: #f3f3f5;
-    --selected: #e9e9ec;
-    --primary: #18181b;
+    --foreground: oklch(0.23 calc(0.02 * var(--tint)) var(--hue));
+    --muted: oklch(0.455 calc(0.02 * var(--tint)) var(--hue));
+    --faint: oklch(0.52 calc(0.02 * var(--tint)) var(--hue));
+    --line: oklch(0.918 calc(0.01 * var(--tint)) var(--hue));
+    --line-strong: oklch(0.84 calc(0.016 * var(--tint)) var(--hue));
+    --hover: oklch(0.968 calc(0.009 * var(--tint)) var(--hue));
+    --selected: oklch(0.925 calc(0.016 * var(--tint)) var(--hue));
+    --accent: var(--accent-light);
+    --primary: var(--accent);
     --primary-foreground: #ffffff;
-    --accent: #1b5fd0;
-    --accent-soft: #eaf1fd;
     --success: #13713f;
-    --success-soft: #e9f6ee;
+    --success-soft: #e4f5eb;
     --warning: #8f4a00;
-    --warning-soft: #fdf3e1;
+    --warning-soft: #fdf0d8;
     --danger: #b91c1c;
-    --danger-soft: #fdeeee;
+    --danger-soft: #fdeaea;
 
     color-scheme: light;
+  }
+
+  :root,
+  html.light {
+    --accent-soft: color-mix(in oklab, var(--accent) 13%, var(--background));
+    --accent-line: color-mix(in oklab, var(--accent) 45%, var(--background));
+  }
+
+  /* Themes. The accents are readable as text on the surfaces of their mode. */
+  :root,
+  [data-palette="cobalt"] {
+    --hue: 260;
+    --tint: 1;
+    --accent-light: oklch(0.5 0.2 261);
+    --accent-dark: oklch(0.73 0.14 257);
+  }
+
+  [data-palette="forest"] {
+    --hue: 160;
+    --tint: 0.9;
+    --accent-light: oklch(0.46 0.11 157);
+    --accent-dark: oklch(0.78 0.14 157);
+  }
+
+  [data-palette="clay"] {
+    --hue: 50;
+    --tint: 0.7;
+    --accent-light: oklch(0.52 0.155 40);
+    --accent-dark: oklch(0.76 0.13 48);
+  }
+
+  [data-palette="berry"] {
+    --hue: 350;
+    --tint: 0.8;
+    --accent-light: oklch(0.5 0.19 358);
+    --accent-dark: oklch(0.76 0.14 355);
+  }
+
+  [data-palette="graphite"] {
+    --hue: 286;
+    --tint: 0;
+    --accent-light: oklch(0.23 0 0);
+    --accent-dark: oklch(0.92 0 0);
   }
 
   body {
@@ -165,11 +211,6 @@
 .recharts-tooltip-item,
 .recharts-legend-item-text {
   color: var(--muted) !important;
-}
-
-/* The line to the slice carries its color; the text stays readable */
-.recharts-pie-label-text {
-  fill: var(--foreground);
 }
 
 .recharts-legend-wrapper {

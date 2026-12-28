@@ -3,13 +3,17 @@
 import type { ReactNode } from "react";
 import {
   ArrowLeft,
-  FileDown,
+  ChartColumn,
+  FileSpreadsheet,
+  GitCompareArrows,
+  MessageSquareText,
   PanelRightClose,
   PanelRightOpen,
   Play,
   Square,
+  Table2,
 } from "lucide-react";
-import { ThemeToggle } from "../ThemeToggle";
+import { ThemePicker } from "../ThemePicker";
 import { Button, IconButton } from "../ui/Button";
 import { Tabs } from "../ui/Tabs";
 
@@ -18,12 +22,12 @@ export type View = "data" | "charts" | "compare" | "ai";
 interface TopBarProps {
   fileName?: string;
   rowCount: number;
+  columnCount: number;
   chartCount: number;
   view: View;
   onViewChange: (view: View) => void;
   onBack: () => void;
-  onExportPDF: () => void;
-  exportDisabled: boolean;
+  share: ReactNode;
   panelOpen: boolean;
   onTogglePanel: () => void;
   run: {
@@ -39,28 +43,33 @@ interface TopBarProps {
 export function TopBar({
   fileName,
   rowCount,
+  columnCount,
   chartCount,
   view,
   onViewChange,
   onBack,
-  onExportPDF,
-  exportDisabled,
+  share,
   panelOpen,
   onTogglePanel,
   run,
   settings,
 }: TopBarProps) {
   return (
-    <header className="border-line flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-2 py-2 sm:px-3">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <IconButton label="Load a different file" onClick={onBack}>
           <ArrowLeft aria-hidden="true" />
         </IconButton>
+        <FileSpreadsheet
+          className="text-accent size-4 shrink-0 max-sm:hidden"
+          aria-hidden="true"
+        />
         <h1 className="min-w-0 truncate text-sm font-semibold" title={fileName}>
           {fileName}
         </h1>
         <span className="text-muted shrink-0 text-xs tabular-nums">
-          {rowCount} rows
+          {rowCount.toLocaleString("en")} rows
+          <span className="max-xl:sr-only">, {columnCount} columns</span>
         </span>
       </div>
 
@@ -71,37 +80,35 @@ export function TopBar({
           active={view}
           onChange={onViewChange}
           tabs={[
-            { id: "data", label: "Data" },
+            { id: "data", label: "Data", icon: <Table2 aria-hidden="true" /> },
             {
               id: "charts",
               label: "Charts",
+              icon: <ChartColumn aria-hidden="true" />,
               badge: chartCount > 0 && (
-                <span className="text-muted text-xs font-normal tabular-nums">
+                <span className="text-xs font-normal tabular-nums">
                   {chartCount}
                 </span>
               ),
             },
-            { id: "compare", label: "Compare" },
-            { id: "ai", label: "AI", className: "lg:hidden" },
+            {
+              id: "compare",
+              label: "Compare",
+              icon: <GitCompareArrows aria-hidden="true" />,
+            },
+            {
+              id: "ai",
+              label: "AI",
+              icon: <MessageSquareText aria-hidden="true" />,
+              className: "lg:hidden",
+            },
           ]}
         />
-        <div className="sm:hidden">
-          <ThemeToggle />
-        </div>
       </div>
 
       <div className="flex items-center justify-end gap-1.5 lg:flex-1">
-        <IconButton
-          label="Export full report as PDF"
-          size="md"
-          disabled={exportDisabled}
-          onClick={onExportPDF}
-        >
-          <FileDown aria-hidden="true" />
-        </IconButton>
-        <div className="max-sm:hidden">
-          <ThemeToggle />
-        </div>
+        <ThemePicker />
+        {share}
         {settings}
         {run.running && (
           <Button

@@ -678,7 +678,7 @@ export function ChartSuggestions({
                     )}
                   </span>
                   <Icon
-                    className="text-muted size-4 shrink-0"
+                    className="text-accent size-4 shrink-0"
                     aria-hidden="true"
                   />
                   <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
@@ -729,6 +729,40 @@ export function ChartSuggestions({
               </p>
             </div>
             {!ai.ready && connectAction}
+            {!isLoading && !analyzing && (
+              <div className="w-full max-w-2xl">
+                <p className="text-ui text-muted mb-2">
+                  Or start from a type of chart:
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {CHART_TYPES.map((type) => {
+                    const Icon = CHART_ICONS[type.id] ?? ChartColumn;
+                    return (
+                      <button
+                        key={type.id}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => {
+                          setManualConfig((prev) => ({
+                            ...prev,
+                            type: type.id,
+                          }));
+                          setShowManualCreate(true);
+                        }}
+                        className="border-line hover:border-accent-line hover:bg-accent-soft text-ui flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left font-medium transition-colors disabled:opacity-45 sm:flex-col sm:items-start"
+                      >
+                        <Icon
+                          className="text-accent size-5"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        {type.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )
       )}

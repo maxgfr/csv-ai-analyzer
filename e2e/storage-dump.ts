@@ -56,8 +56,12 @@ export async function storageDump(page: Page, context: BrowserContext) {
   return `${cookies}\n${pageData.web}\n${pageData.idb}`;
 }
 
-/** Block models.dev and OpenRouter, so the settings use public/models.json. */
+/**
+ * Block models.dev and OpenRouter, so the settings use public/models.json, and
+ * the video of the home page: while it plays, the network is never idle.
+ */
 export async function useStaticCatalog(page: Page) {
+  await page.route("**/demo.mp4", (route) => route.abort());
   await page.route(/^https:\/\/(models\.dev|openrouter\.ai)\//, (route) =>
     route.abort(),
   );
@@ -109,4 +113,12 @@ export async function openView(
   const tab = page.getByRole("tab", { name, exact: true });
   if (name === "AI" && page.viewportSize()!.width >= 1024) return;
   await tab.click();
+}
+
+/** Light or dark, or a color theme, from the menu in the top bar. */
+export async function setTheme(page: Page, name: string) {
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  // The home page has the color themes a second time, further down
+  await page.getByRole("button", { name }).first().click();
+  await page.keyboard.press("Escape");
 }

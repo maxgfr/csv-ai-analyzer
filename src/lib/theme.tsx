@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 
+import { DEFAULT_PALETTE, isPalette, type Palette } from "./palettes";
+
 export type ThemeMode = "light" | "dark" | "auto";
 
 const THEME_MODES: readonly ThemeMode[] = ["light", "dark", "auto"];
@@ -19,6 +21,8 @@ interface ThemeContextValue {
   mode: ThemeMode;
   resolved: "light" | "dark";
   setMode: (mode: ThemeMode) => void;
+  palette: Palette;
+  setPalette: (palette: Palette) => void;
 }
 
 /**
@@ -27,6 +31,8 @@ interface ThemeContextValue {
  * the same key, then the legacy one.
  */
 export const THEME_STORAGE_KEY = "csv-ai-analyzer:theme";
+/** The color theme, next to the light or dark mode. Read by the same script. */
+export const PALETTE_STORAGE_KEY = "csv-ai-analyzer:palette";
 /** The localStorage key older versions used. */
 export const LEGACY_THEME_KEY = "csv-ai-theme";
 
@@ -51,10 +57,22 @@ function loadThemeMode(): ThemeMode {
   return "auto";
 }
 
+function loadPalette(): Palette {
+  try {
+    const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+    if (isPalette(stored)) return stored;
+  } catch {
+    // Storage blocked: keep the default theme
+  }
+  return DEFAULT_PALETTE;
+}
+
 const ThemeContext = createContext<ThemeContextValue>({
   mode: "auto",
   resolved: "dark",
   setMode: () => {},
+  palette: DEFAULT_PALETTE,
+  setPalette: () => {},
 });
 
 function resolveTheme(mode: ThemeMode, systemDark: boolean): "light" | "dark" {
@@ -72,9 +90,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Start like the server render ("auto", dark), then read the browser before
   // paint: the landing is pre-rendered, so the first client render must match it
   const [mode, setModeState] = useState<ThemeMode>("auto");
+  const [palette, setPaletteState] = useState<Palette>(DEFAULT_PALETTE);
   const [systemDark, setSystemDark] = useState(true);
   useLayoutEffect(() => {
     setModeState(loadThemeMode());
+    setPaletteState(loadPalette());
     setSystemDark(window.matchMedia("(prefers-color-scheme: dark)").matches);
   }, []);
 
@@ -84,6 +104,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setModeState(next);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Storage blocked: the choice lasts for this page only
+    }
+  }, []);
+
+  const setPalette = useCallback((next: Palette) => {
+    setPaletteState(next);
+    document.documentElement.dataset.palette = next;
+    try {
+      window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
     } catch {
       // Storage blocked: the choice lasts for this page only
     }
@@ -103,7 +133,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [resolved]);
 
   return (
-    <ThemeContext.Provider value={{ mode, resolved, setMode }}>
+    <ThemeContext.Provider
+      value={{ mode, resolved, setMode, palette, setPalette }}
+    >
       {children}
     </ThemeContext.Provider>
   );

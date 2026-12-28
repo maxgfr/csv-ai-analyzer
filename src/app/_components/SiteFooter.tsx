@@ -5,7 +5,7 @@ const LINK = "underline-offset-4 hover:text-foreground hover:underline";
 export function SiteFooter() {
   return (
     <footer className="border-line text-ui text-muted border-t">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-6 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-6 sm:px-6">
         <Link href="/legal" className={LINK}>
           Privacy & Legal
         </Link>

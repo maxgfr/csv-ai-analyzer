@@ -2,6 +2,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import {
   openView,
+  setTheme,
   slowWorker,
   storageDump,
   useStaticCatalog,
@@ -323,15 +324,15 @@ test("anomalies remain readable in light and dark themes", async ({
   const list = page.getByRole("list", { name: "Detected anomalies" });
   await expect(list.getByRole("listitem")).toHaveCount(3);
   for (const theme of ["Light", "Dark"]) {
-    await page
-      .getByRole("button", { name: `Switch to ${theme} theme` })
-      .click();
+    await setTheme(page, `Switch to ${theme} theme`);
     const contrasts = await list.evaluate((element) => {
+      // Painted, to read any notation (oklch, color-mix…) as red, green and blue
+      const context = document.createElement("canvas").getContext("2d")!;
       const luminance = (color: string) => {
-        const rgb = color
-          .match(/[\d.]+/g)!
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const rgb = Array.from(context.getImageData(0, 0, 1, 1).data)
           .slice(0, 3)
-          .map(Number)
           .map((v) => {
             v /= 255;
             return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -1087,6 +1088,102 @@ test("charts on screen stay when new suggestions are unusable", async ({
     .getByRole("button", { name: /Generate Charts|Regenerate/ })
     .first()
     .click();
-  await expect(page.getByText("Generation Failed", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Generation Failed", { exact: true }),
+  ).toBeVisible();
   await expect(chart).toBeVisible();
+});
+
+test("a link and a file bring back the data, the results and the chat", async ({
+  page,
+  context,
+}) => {
+  await page.route("**/mock-ai/v1/chat/completions", (route) => {
+    const body = JSON.stringify(route.request().postDataJSON().response_format);
+    if (body.includes("keyInsights"))
+      return objectResponse(route, {
+        summary: "Two people and their amounts",
+        keyInsights: ["Alice has the most"],
+        dataQuality: "Clean",
+      });
+    if (body.includes("anomalies"))
+      return objectResponse(route, { anomalies: [] });
+    return objectResponse(route, {
+      charts: ["Amounts", "Hidden amounts"].map((title) => ({
+        type: "bar",
+        title,
+        xColumn: "name",
+        yColumn: "amount",
+      })),
+    });
+  });
+  await configure(page, "name,amount\nAlice,20\nBob,2\nCarol,7");
+  // What is shared is what the filters keep
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByPlaceholder("Value...").fill("o");
+  await expect(page.getByText("2 rows ·")).toBeVisible();
+  await page.getByRole("button", { name: "Run Complete Analysis" }).click();
+  await expect(page.getByText("Two people and their amounts")).toBeVisible();
+  await openView(page, "Charts");
+  await page.getByRole("button", { name: /^Hidden amounts/ }).click();
+  await expect(page.getByText("1 of 2 shown")).toBeVisible();
+
+  const share = page.getByRole("button", { name: "Share", exact: true });
+  await share.click();
+  await page.getByRole("button", { name: /^Copy a link/ }).click();
+  await expect(page).toHaveURL(/#share=/);
+  await share.click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^Save as a file/ }).click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toBe("ai.csvai");
+
+  const expectAnalysis = async (opened: Page) => {
+    await expect(
+      opened.getByRole("tab", { name: "Data", exact: true, selected: true }),
+    ).toBeVisible();
+    await expect(opened.getByText("2 rows ·")).toBeVisible();
+    await expect(
+      opened.getByRole("cell", { name: "Alice", exact: true }),
+    ).toHaveCount(0);
+    await openView(opened, "AI");
+    await expect(
+      opened.getByText("Two people and their amounts"),
+    ).toBeVisible();
+    await openView(opened, "Charts");
+    await expect(opened.getByText("1 of 2 shown")).toBeVisible();
+    await expect(opened.locator(".recharts-surface").first()).toBeVisible();
+  };
+
+  // Someone else's browser: no key, no model
+  const other = await context.browser()!.newContext();
+  try {
+    const visitor = await other.newPage();
+    await useStaticCatalog(visitor);
+    await visitor.goto(page.url());
+    await expectAnalysis(visitor);
+    // Another file takes its place: the address must not bring it back
+    visitor.on("dialog", (dialog) => void dialog.accept());
+    await openView(visitor, "Data");
+    await visitor
+      .getByRole("button", { name: "Load a different file" })
+      .click();
+    await expect(visitor).not.toHaveURL(/#share=/);
+    await visitor.getByLabel("Choose CSV or Excel file").setInputFiles({
+      name: saved.suggestedFilename(),
+      mimeType: "application/octet-stream",
+      buffer: readFileSync(await saved.path()),
+    });
+    await expectAnalysis(visitor);
+
+    const broken = await other.newPage();
+    await broken.goto(page.url().slice(0, -30));
+    await expect(
+      broken.getByText("Unable to open this analysis"),
+    ).toBeVisible();
+    await expect(broken).not.toHaveURL(/#share=/);
+  } finally {
+    await other.close();
+  }
 });

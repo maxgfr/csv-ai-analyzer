@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Upload } from "lucide-react";
+import { FileSpreadsheet, Upload } from "lucide-react";
 import {
   DEFAULT_CSV_SETTINGS,
   type CSVData,
@@ -12,6 +12,7 @@ import {
   isXLSXFile,
   SPREADSHEET_ACCEPT,
 } from "~/lib/xlsx-parser";
+import { ANALYSIS_EXTENSION, isAnalysisFile } from "~/lib/share";
 import { useDataTask } from "~/lib/use-data-task";
 import type { ImportSource } from "~/lib/data-tasks";
 import { Button } from "./ui/Button";
@@ -29,6 +30,8 @@ interface FileUploadProps {
   initialFile?: File;
   /** Name of the dialog around it says what this is: no heading of its own. */
   untitled?: boolean;
+  /** Also accepts an analysis saved by the app, opened without a preview. */
+  onOpenAnalysis?: (file: File) => void;
   onClear: () => void;
 }
 
@@ -37,6 +40,7 @@ export function FileUpload({
   csvSettings = DEFAULT_CSV_SETTINGS,
   initialFile,
   untitled = false,
+  onOpenAnalysis,
   onClear,
 }: FileUploadProps) {
   const [file, setFile] = useState<File | null>(initialFile ?? null);
@@ -57,6 +61,11 @@ export function FileUpload({
   }, [task.result]);
   const choose = (next: File | undefined) => {
     if (!next) return;
+    if (onOpenAnalysis && isAnalysisFile(next.name)) {
+      setError(undefined);
+      onOpenAnalysis(next);
+      return;
+    }
     if (!isSupportedFile(next.name)) {
       setError("Please choose a CSV or Excel (.xlsx) file.");
       return;
@@ -72,8 +81,10 @@ export function FileUpload({
       <div className="flex flex-col gap-3">
         <label
           className={cx(
-            "hover:border-faint hover:bg-hover has-focus-visible:outline-accent flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:py-12",
-            dragging ? "border-accent bg-accent-soft" : "border-line-strong",
+            "hover:border-accent hover:bg-accent-soft has-focus-visible:outline-accent flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:py-12",
+            dragging
+              ? "border-accent bg-accent-soft"
+              : "border-line-strong bg-background",
           )}
           onDragOver={(e) => {
             e.preventDefault();
@@ -86,6 +97,11 @@ export function FileUpload({
             choose(e.dataTransfer.files[0]);
           }}
         >
+          <FileSpreadsheet
+            className="text-accent mb-2 size-8"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <span className="font-medium">Drop a CSV or Excel file here</span>
           <span className="text-ui text-muted">
             You check the columns and the settings before anything is loaded.
@@ -97,7 +113,11 @@ export function FileUpload({
           <input
             aria-label="Choose CSV or Excel file"
             type="file"
-            accept={SPREADSHEET_ACCEPT}
+            accept={
+              onOpenAnalysis
+                ? `${SPREADSHEET_ACCEPT},${ANALYSIS_EXTENSION}`
+                : SPREADSHEET_ACCEPT
+            }
             className="sr-only"
             onChange={(e) => {
               choose(e.target.files?.[0]);
@@ -114,7 +134,7 @@ export function FileUpload({
     );
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div data-import="" className="flex min-w-0 flex-col gap-4">
       {!untitled && (
         <h2 className="min-w-0 truncate font-semibold">
           Import preview — {file.name}

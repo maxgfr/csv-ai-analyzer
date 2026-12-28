@@ -8,10 +8,11 @@ import { useIsWide } from "./use-is-wide";
 interface WorkspaceProps {
   fileName?: string;
   rowCount: number;
+  columnCount: number;
   chartCount: number;
   onBack: () => void;
-  onExportPDF: () => void;
-  exportDisabled: boolean;
+  /** The menu that shares, saves and prints. */
+  share: ReactNode;
   /** The complete analysis: a hint says what it does, or why it cannot start. */
   run: {
     running: boolean;
@@ -27,6 +28,10 @@ interface WorkspaceProps {
   ai: ReactNode;
 }
 
+/** A sheet on the tinted frame of the app; edge to edge on a small screen. */
+const PANEL =
+  "bg-background border-line overflow-hidden max-lg:border-t lg:rounded-xl lg:border";
+
 /**
  * The screen of an open file: one view at a time, with the AI panel beside it.
  *
@@ -39,10 +44,10 @@ interface WorkspaceProps {
 export function Workspace({
   fileName,
   rowCount,
+  columnCount,
   chartCount,
   onBack,
-  onExportPDF,
-  exportDisabled,
+  share,
   run,
   settings,
   data,
@@ -63,16 +68,16 @@ export function Workspace({
   };
 
   return (
-    <main className="flex h-dvh flex-col overflow-hidden">
+    <main className="bg-chrome flex h-dvh flex-col overflow-hidden">
       <TopBar
         fileName={fileName}
         rowCount={rowCount}
+        columnCount={columnCount}
         chartCount={chartCount}
         view={shown}
         onViewChange={changeView}
         onBack={onBack}
-        onExportPDF={onExportPDF}
-        exportDisabled={exportDisabled}
+        share={share}
         panelOpen={panelOpen}
         onTogglePanel={() => setPanelOpen(!panelOpen)}
         run={{
@@ -86,8 +91,8 @@ export function Workspace({
         }}
         settings={settings}
       />
-      <div className="relative flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 gap-2 lg:px-2 lg:pb-2">
+        <div className={cx("relative min-w-0 flex-1", PANEL)}>
           {(
             [
               ["data", data],
@@ -113,9 +118,10 @@ export function Workspace({
           id="view-panel-ai"
           aria-label="AI analysis"
           className={cx(
-            "bg-background flex flex-col",
+            "flex flex-col",
+            PANEL,
             wide
-              ? cx("border-line w-96 shrink-0 border-l", !panelOpen && "hidden")
+              ? cx("w-96 shrink-0", !panelOpen && "hidden")
               : cx("absolute inset-0", shown !== "ai" && "invisible"),
           )}
         >

@@ -12,6 +12,7 @@ import {
   type CSVSettings,
 } from "./csv-parser";
 import { isXLSXFile, parseXLSX } from "./xlsx-parser";
+import { profileColumns, type ColumnProfile } from "./column-profile";
 import { transformData, type TransformOptions } from "./data-operations";
 
 export interface ImportSource {
@@ -32,7 +33,7 @@ export interface TaskInputs {
 }
 export interface TaskOutputs {
   import: ImportResult;
-  quality: DataQualityResult;
+  quality: DataQualityResult & { profiles: ColumnProfile[] };
   transform: CSVData;
   diff: ComparisonResult;
 }
@@ -68,7 +69,10 @@ export async function executeDataTask<K extends keyof TaskInputs>(
       break;
     }
     case "quality":
-      result = analyzeDataQuality(input as CSVData);
+      result = {
+        ...analyzeDataQuality(input as CSVData),
+        profiles: profileColumns(input as CSVData),
+      };
       break;
     case "transform": {
       const { data, options } = input as TaskInputs["transform"];

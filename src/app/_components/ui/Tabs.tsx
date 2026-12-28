@@ -4,6 +4,7 @@ import { cx } from "./cx";
 export interface TabItem<Id extends string> {
   id: Id;
   label: string;
+  icon?: ReactNode;
   /** Shown after the label, not part of the tab's name. */
   badge?: ReactNode;
   className?: string;
@@ -65,10 +66,11 @@ export function Tabs<Id extends string>({
           tabIndex={active === tab.id ? 0 : -1}
           onClick={() => onChange(tab.id)}
           className={cx(
-            "text-ui text-muted hover:text-foreground aria-selected:bg-selected aria-selected:text-foreground inline-flex h-7 items-center gap-1.5 rounded-lg px-2 font-medium transition-colors sm:px-2.5 pointer-coarse:h-9",
+            "text-ui text-muted hover:text-foreground aria-selected:bg-accent-soft aria-selected:text-accent inline-flex h-7 items-center gap-1.5 rounded-lg px-2 font-medium transition-colors sm:px-2.5 pointer-coarse:h-9 [&_svg]:size-3.5 [&_svg]:max-sm:hidden",
             tab.className,
           )}
         >
+          {tab.icon}
           {tab.label}
           {tab.badge}
         </button>
@@ -93,7 +95,7 @@ export function Segmented<Value extends string>({
     <div
       role="group"
       aria-label={label}
-      className="border-line flex flex-wrap rounded-lg border p-0.5"
+      className="bg-selected flex flex-wrap rounded-lg p-0.5"
     >
       {options.map((option) => (
         <button
@@ -101,7 +103,7 @@ export function Segmented<Value extends string>({
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className="text-muted hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground h-6 rounded-md px-2 text-xs font-medium transition-colors pointer-coarse:h-8"
+          className="text-muted hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground h-6 rounded-md px-2 text-xs font-medium transition-colors pointer-coarse:h-8"
         >
           {option.label}
           {option.count !== undefined && (

@@ -134,10 +134,17 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {/* Anti-flash: apply theme class before first paint */}
+        {/* The page can come from a cache older than the last deployment, whose
+            scripts are gone: without them nothing answers. Reload it once. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var m=localStorage.getItem("csv-ai-analyzer:theme")||localStorage.getItem("csv-ai-theme")||"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.classList.remove("dark","light");document.documentElement.classList.add(d?"dark":"light")}catch(e){}})();`,
+            __html: `addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&t.src.indexOf("/_next/")>0)try{var k="csv-ai-analyzer:reloaded",n=Date.now();if(n-(+sessionStorage.getItem(k)||0)>60000){sessionStorage.setItem(k,n);location.reload()}}catch(x){}},true);`,
+          }}
+        />
+        {/* Anti-flash: apply the mode and the theme before first paint */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=localStorage.getItem("csv-ai-analyzer:theme")||localStorage.getItem("csv-ai-theme")||"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia("(prefers-color-scheme:dark)").matches);document.documentElement.classList.remove("dark","light");document.documentElement.classList.add(d?"dark":"light");var p=localStorage.getItem("csv-ai-analyzer:palette");if(p)document.documentElement.dataset.palette=p}catch(e){}})();`,
           }}
         />
       </head>
