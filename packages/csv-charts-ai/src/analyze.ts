@@ -102,7 +102,9 @@ and the rows themselves, all of them or the first ones when the file is large.
 - Individual rows and values: use only the rows provided. When a question needs
   a row or a value you were not given, say that it is not in the rows you
   received. Never infer, extrapolate or guess a value you cannot see.
-- Rows left out of a large file are left out on purpose: the data is not truncated.`;
+- Rows left out of a large file are left out on purpose: the data is not truncated.
+- Never draw a chart with characters (bars of blocks or dashes, ASCII art): give
+  the figures, in a Markdown table when there are several.`;
 
 // ============ Helper ============
 

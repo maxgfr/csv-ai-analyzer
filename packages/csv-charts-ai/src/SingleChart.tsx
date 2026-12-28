@@ -32,6 +32,7 @@ import type {
 import { useChartTheme } from "./ThemeContext";
 import { processChartDataMultiSeries } from "./processChartData";
 import { ChartToolbar } from "./ChartToolbar";
+import { axisFormatter, formatValue, needsSlantedLabels } from "./format";
 
 export interface SingleChartProps {
   data: TabularData;
@@ -299,7 +300,7 @@ export function SingleChart({
   ) => {
     const commonProps = {
       data: chartData,
-      margin: { top: 20, right: 30, left: 20, bottom: 50 },
+      margin: { top: 16, right: 16, left: 8, bottom: 8 },
     };
 
     const tooltipStyle = {
@@ -331,22 +332,28 @@ export function SingleChart({
         />
       ) : null;
 
+    const xValues = chartData.map((point) => point[xKey]);
+    const slanted = needsSlantedLabels(xValues);
     const xAxisProps = {
       dataKey: xKey,
       stroke: theme.textMuted,
       fontSize: 11,
-      angle: -45,
-      textAnchor: "end" as const,
-      height: 80,
+      ...(slanted
+        ? { angle: -45, textAnchor: "end" as const, height: 80 }
+        : { height: 30 }),
       // Every label fits up to ~50 points; beyond that let Recharts skip some
       interval:
         chartData.length > 50 ? ("preserveStartEnd" as const) : (0 as const),
       tick: { fill: theme.textMuted },
     };
 
+    const yKeys = isMultiSeries ? seriesKeys : [yKey];
     const yAxisProps = {
       stroke: theme.textMuted,
       fontSize: 12,
+      tickFormatter: axisFormatter(
+        chartData.flatMap((point) => [0, ...yKeys.map((key) => point[key])]),
+      ),
       tick: { fill: theme.textMuted },
     };
 
@@ -356,10 +363,10 @@ export function SingleChart({
         case "bar":
           return (
             <BarChart {...commonProps}>
-              <CartesianGrid strokeDasharray="3 3" stroke={theme.gridStroke} />
+              <CartesianGrid vertical={false} stroke={theme.gridStroke} />
               <XAxis {...xAxisProps} />
               <YAxis {...yAxisProps} />
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
               <Legend />
               {seriesKeys.map((key, i) => (
                 <Bar
@@ -380,10 +387,10 @@ export function SingleChart({
         case "line":
           return (
             <LineChart {...commonProps}>
-              <CartesianGrid strokeDasharray="3 3" stroke={theme.gridStroke} />
+              <CartesianGrid vertical={false} stroke={theme.gridStroke} />
               <XAxis {...xAxisProps} />
               <YAxis {...yAxisProps} />
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
               <Legend />
               {seriesKeys.map((key, i) => (
                 <Line
@@ -424,10 +431,10 @@ export function SingleChart({
                   </linearGradient>
                 ))}
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke={theme.gridStroke} />
+              <CartesianGrid vertical={false} stroke={theme.gridStroke} />
               <XAxis {...xAxisProps} />
               <YAxis {...yAxisProps} />
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
               <Legend />
               {seriesKeys.map((key, i) => (
                 <Area
@@ -453,11 +460,10 @@ export function SingleChart({
       case "bar":
         return (
           <BarChart {...commonProps}>
-            <CartesianGrid strokeDasharray="3 3" stroke={theme.gridStroke} />
+            <CartesianGrid vertical={false} stroke={theme.gridStroke} />
             <XAxis {...xAxisProps} />
             <YAxis {...yAxisProps} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Legend />
+            <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
             {trendlineComponent}
             <Bar
               dataKey={yKey}
@@ -482,11 +488,10 @@ export function SingleChart({
       case "line":
         return (
           <LineChart {...commonProps}>
-            <CartesianGrid strokeDasharray="3 3" stroke={theme.gridStroke} />
+            <CartesianGrid vertical={false} stroke={theme.gridStroke} />
             <XAxis {...xAxisProps} />
             <YAxis {...yAxisProps} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Legend />
+            <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
             {trendlineComponent}
             <Line
               type="monotone"
@@ -518,11 +523,10 @@ export function SingleChart({
                 />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke={theme.gridStroke} />
+            <CartesianGrid vertical={false} stroke={theme.gridStroke} />
             <XAxis {...xAxisProps} />
             <YAxis {...yAxisProps} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Legend />
+            <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
             {trendlineComponent}
             <Area
               type="monotone"
@@ -545,14 +549,15 @@ export function SingleChart({
               {...xAxisProps}
               type={numericX ? "number" : "category"}
               domain={numericX ? ["auto", "auto"] : undefined}
+              tickFormatter={numericX ? axisFormatter(xValues) : undefined}
               interval={numericX ? "preserveStartEnd" : xAxisProps.interval}
             />
             <YAxis type="number" dataKey={yKey} {...yAxisProps} />
             <Tooltip
               cursor={{ strokeDasharray: "3 3" }}
               contentStyle={tooltipStyle}
+              formatter={formatValue}
             />
-            <Legend />
             <Scatter name={yKey} data={chartData} fill={theme.accentPrimary} />
           </ScatterChart>
         );
@@ -565,13 +570,23 @@ export function SingleChart({
               data={chartData}
               innerRadius={60}
               outerRadius={100}
-              paddingAngle={5}
+              paddingAngle={2}
+              stroke={theme.cardBackground}
               dataKey={yKey}
               nameKey={xKey}
-              label={({ name, percent }) =>
-                `${name}: ${((percent ?? 0) * 100).toFixed(0)}%`
-              }
-              labelLine={{ stroke: theme.textMuted }}
+              // Recharts writes it in the color of the slice, often too pale to read
+              label={({ x, y, textAnchor, name, percent }) => (
+                <text
+                  x={x}
+                  y={y}
+                  textAnchor={textAnchor}
+                  dominantBaseline="central"
+                  fill={theme.text}
+                  fontSize={12}
+                >
+                  {`${name}: ${((percent ?? 0) * 100).toFixed(0)}%`}
+                </text>
+              )}
             >
               {chartData.map((_, index) => (
                 <Cell
@@ -580,7 +595,7 @@ export function SingleChart({
                 />
               ))}
             </Pie>
-            <Tooltip contentStyle={tooltipStyle} />
+            <Tooltip contentStyle={tooltipStyle} formatter={formatValue} />
             <Legend />
           </PieChart>
         );
