@@ -1,6 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { slowWorker, storageDump, useStaticCatalog } from "./storage-dump";
+import {
+  openView,
+  slowWorker,
+  storageDump,
+  useStaticCatalog,
+} from "./storage-dump";
 // The catalog comes from public/models.json unless a test serves models.dev
 test.beforeEach(({ page }) => useStaticCatalog(page));
 const csv = "name,amount,group\nAlice,20,A\nBob,2,B\nAlice,20,A\nEmpty,,B";
@@ -16,7 +21,7 @@ async function importCSV(page: Page, content = csv) {
   ).toBeVisible();
   await page.getByRole("button", { name: "Import data", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Data Preview", exact: true }),
+    page.getByRole("tab", { name: "Data", exact: true, selected: true }),
   ).toBeVisible();
 }
 test("import, quality, search, transforms, reimport and fullscreen", async ({
@@ -57,7 +62,7 @@ test("import, quality, search, transforms, reimport and fullscreen", async ({
   ).toBeEnabled();
   await page.getByRole("button", { name: "Import data", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Data Preview", exact: true }),
+    page.getByRole("tab", { name: "Data", exact: true, selected: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -99,7 +104,8 @@ test("manual charts, chart exports, PDF, theme and keyboard fullscreen", async (
   page,
 }, testInfo) => {
   await importCSV(page);
-  await page.getByRole("button", { name: "Manual column selection" }).click();
+  await openView(page, "Charts");
+  await page.getByRole("button", { name: "Pick columns" }).click();
   await page.getByLabel("Chart Title *", { exact: true }).fill("Rows by name");
   await page.getByLabel("Aggregation", { exact: true }).selectOption("count");
   await page
@@ -144,6 +150,8 @@ test("manual charts, chart exports, PDF, theme and keyboard fullscreen", async (
     .scrollIntoViewIfNeeded();
   if (testInfo.project.name === "mobile")
     await page.screenshot({ path: testInfo.outputPath("charts-mobile.png") });
+  // The charts are in the report even when another view is on screen
+  await openView(page, "Data");
   const pdf = page.waitForEvent("download");
   await page.getByTitle("Export full report as PDF").click();
   const file = await pdf;
@@ -151,12 +159,15 @@ test("manual charts, chart exports, PDF, theme and keyboard fullscreen", async (
   const stream = await file.createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
-  expect(Buffer.concat(chunks).subarray(0, 4).toString()).toBe("%PDF");
+  const report = Buffer.concat(chunks).toString("latin1");
+  expect(report.slice(0, 4)).toBe("%PDF");
+  expect(report).toContain("/Subtype /Image");
 });
 test("comparison preserves duplicate keys and extra occurrences", async ({
   page,
 }, testInfo) => {
   await importCSV(page, "id,value\nx,1\nx,2\nx,3");
+  await openView(page, "Compare");
   const input = page.getByLabel("Choose CSV or Excel file");
   await page
     .getByText("Choose a file", { exact: true })
@@ -182,6 +193,7 @@ test("comparison shows no average for a column without numbers", async ({
   page,
 }) => {
   await importCSV(page, "amount\n10");
+  await openView(page, "Compare");
   await page.getByLabel("Choose CSV or Excel file").setInputFiles({
     name: "compare.csv",
     mimeType: "text/csv",
@@ -202,28 +214,30 @@ test("sample data works and settings persist across reloads", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Load Sample Data" }).click();
-  await page
-    .getByRole("button", { name: "📊 Sales Data", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Sales data", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Data Preview", exact: true }),
+    page.getByRole("tab", { name: "Data", exact: true, selected: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Switch to Light theme" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/light/);
 });
 
-test("Escape closes the parser and API settings", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Parser settings" }).click();
+test("Escape closes the reimport and API settings", async ({ page }) => {
+  await importCSV(page);
+  const reimport = page.getByRole("button", {
+    name: "Reimport with different settings",
+  });
+  await reimport.click();
   await expect(
-    page.getByRole("dialog", { name: "Parser Settings" }),
+    page.getByRole("dialog", { name: "Reimport data.csv" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("dialog", { name: "Parser Settings" }),
+    page.getByRole("dialog", { name: "Reimport data.csv" }),
   ).toHaveCount(0);
+  // The keyboard goes back to where it was
+  await expect(reimport).toBeFocused();
   await page.getByRole("button", { name: "API settings", exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: "API Configuration" }),
@@ -492,9 +506,11 @@ test("a file read again too late does not replace the one opened since", async (
   const worker = await slowWorker(page, "import");
   await importCSV(page);
   await worker.hold();
-  await page.getByRole("button", { name: "Parser settings" }).click();
-  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Reimport with different settings" })
+    .click();
   await worker.pass();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Load a different file" }).click();
   await page.getByLabel("Choose CSV or Excel file").setInputFiles({
     name: "second.csv",
@@ -511,4 +527,48 @@ test("a file read again too late does not replace the one opened since", async (
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "second.csv",
   );
+});
+
+test("each view keeps its state, and the page never scrolls sideways", async ({
+  page,
+}) => {
+  await importCSV(page);
+  const fits = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    );
+  await page.getByLabel("Search visible columns").fill("bob");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByLabel("Filter 1 value").fill("B");
+  expect(await fits()).toBe(true);
+
+  await openView(page, "Compare");
+  await page.getByLabel("Choose CSV or Excel file").setInputFiles({
+    name: "compare.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv.replace("Bob,2", "Bob,3")),
+  });
+  await page.getByRole("button", { name: "Import data", exact: true }).click();
+  const change = page.getByRole("row", { name: /Modified/ });
+  await expect(change).toHaveCount(1);
+  expect(await fits()).toBe(true);
+
+  await openView(page, "Charts");
+  await expect(change).toBeHidden();
+  await page.getByRole("button", { name: "Pick columns" }).click();
+  await page.getByLabel("Chart Title *", { exact: true }).fill("Unfinished");
+  expect(await fits()).toBe(true);
+
+  await openView(page, "Data");
+  await expect(page.getByLabel("Search visible columns")).toHaveValue("bob");
+  await expect(page.getByLabel("Filter 1 value")).toHaveValue("B");
+  await openView(page, "Compare");
+  await expect(change).toHaveCount(1);
+  await openView(page, "Charts");
+  await expect(page.getByLabel("Chart Title *", { exact: true })).toHaveValue(
+    "Unfinished",
+  );
+  await openView(page, "AI");
+  expect(await fits()).toBe(true);
 });

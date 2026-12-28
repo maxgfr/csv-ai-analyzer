@@ -1,6 +1,11 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { slowWorker, storageDump, useStaticCatalog } from "./storage-dump";
+import {
+  openView,
+  slowWorker,
+  storageDump,
+  useStaticCatalog,
+} from "./storage-dump";
 // The catalog comes from public/models.json
 test.beforeEach(({ page }) => useStaticCatalog(page));
 async function configure(page: Page, csv = "name,amount\nAlice,20\nBob,2") {
@@ -91,6 +96,7 @@ test("GLM catalog selection generates a summary through the compatible provider"
     buffer: Buffer.from("name,amount\nA,1\nB,2"),
   });
   await page.getByRole("button", { name: "Import data", exact: true }).click();
+  await openView(page, "AI");
   await page
     .getByRole("button", { name: "Generate Summary", exact: true })
     .click();
@@ -137,6 +143,7 @@ test("custom endpoint uses chat completions, handles partial failure and retries
     page.getByRole("button", { name: "Run Complete Analysis" }),
   ).toBeEnabled();
   fail = false;
+  await openView(page, "AI");
   await page
     .getByRole("button", { name: "Generate Summary", exact: true })
     .click();
@@ -163,6 +170,7 @@ test("cancel and reimport reject late analysis results", async ({ page }) => {
     }).catch(() => {});
   });
   await configure(page);
+  await openView(page, "AI");
   await page
     .getByRole("button", { name: "Generate Summary", exact: true })
     .click();
@@ -170,11 +178,13 @@ test("cancel and reimport reject late analysis results", async ({ page }) => {
   await page
     .getByRole("button", { name: "Stop analysis", exact: true })
     .click();
+  await openView(page, "Data");
   await page
     .getByRole("button", { name: "Reimport with different settings" })
     .click();
   await page.getByRole("button", { name: "Import data", exact: true }).click();
   release();
+  await openView(page, "AI");
   await expect(
     page.getByRole("button", { name: "Generate Summary", exact: true }),
   ).toBeEnabled();
@@ -186,6 +196,7 @@ test("network failures explain browser access instead of showing Failed to fetch
 }) => {
   await page.route("**/mock-ai/v1/**", (route) => route.abort("failed"));
   await configure(page);
+  await openView(page, "AI");
   await page
     .getByRole("button", { name: "Generate Summary", exact: true })
     .click();
@@ -235,7 +246,8 @@ test("streamed chat completes and is cleared on data change", async ({
     });
   });
   await configure(page);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Describe these rows");
@@ -243,9 +255,11 @@ test("streamed chat completes and is cleared on data change", async ({
   await expect(
     page.getByText("Hello from the dataset.", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Reimport with different settings" })
-    .click();
+  await openView(page, "Data");
+  const reimport = page.getByRole("button", {
+    name: "Reimport with different settings",
+  });
+  await reimport.click();
   // The chat would be lost: refused at first, then accepted
   const importData = page.getByRole("button", {
     name: "Import data",
@@ -253,9 +267,13 @@ test("streamed chat completes and is cleared on data change", async ({
   });
   page.once("dialog", (dialog) => dialog.dismiss());
   await importData.click();
+  await page.keyboard.press("Escape");
+  await openView(page, "AI");
   await expect(
     page.getByText("Hello from the dataset.", { exact: true }),
   ).toBeVisible();
+  await openView(page, "Data");
+  await reimport.click();
   page.once("dialog", (dialog) => dialog.accept());
   await importData.click();
   await expect(
@@ -297,6 +315,7 @@ test("anomalies remain readable in light and dark themes", async ({
     }),
   );
   await configure(page);
+  await openView(page, "AI");
   await page.getByRole("tab", { name: "Anomalies", exact: true }).click();
   await page
     .getByRole("button", { name: "Detect Anomalies", exact: true })
@@ -429,17 +448,22 @@ test("sorting the data keeps AI results; filtering clears them", async ({
     page.getByText("Verified summary", { exact: true }),
   ).toBeVisible();
 
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Sort", exact: true }).click();
   await page
     .getByRole("combobox")
     .filter({ hasText: "No sort" })
     .selectOption("amount");
-  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reset", exact: true }),
+  ).toBeVisible();
   await page.waitForTimeout(500);
+  await openView(page, "AI");
   await expect(
     page.getByText("Verified summary", { exact: true }),
   ).toBeVisible();
 
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByPlaceholder("Value...").fill("Bob");
@@ -460,7 +484,8 @@ test("the chat says which rows it sends, and can leave them out", async ({
   });
   const people = Array.from({ length: 60 }, (_, i) => `person-${i + 1},${i}`);
   await configure(page, `name,amount\n${people.join("\n")}`);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   const ask = async (question: string) => {
     const sent = prompts.length;
     await page
@@ -496,7 +521,8 @@ test("the privacy page says that rows of the file are sent", async ({
 test("dollar amounts in answers are shown as text", async ({ page }) => {
   await mockAI(page, { chat: "Prices go from $1,200 to $5,000." });
   await configure(page);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("What are the prices?");
@@ -512,7 +538,8 @@ test("an answer cut by the length limit is not called complete", async ({
 }) => {
   await mockAI(page, { chat: "The three largest are", chatFinish: "length" });
   await configure(page);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Which are the largest?");
@@ -543,6 +570,7 @@ test("a regenerated chart stays fixed after reselecting it", async ({
   });
   await configure(page);
   await page.getByRole("button", { name: "Run Complete Analysis" }).click();
+  await openView(page, "Charts");
   await expect(page.getByText("Unable to generate this chart")).toBeVisible();
   await page.getByRole("button", { name: "Regenerate with AI" }).click();
   await expect(
@@ -566,8 +594,9 @@ test("a regenerated chart stays fixed after reselecting it", async ({
 test("AI tabs stay on screen on small viewports", async ({ page }) => {
   await mockAI(page);
   await configure(page);
+  await openView(page, "AI");
   const width = page.viewportSize()!.width;
-  for (const name of ["Summary", "Anomalies", "Custom Query"]) {
+  for (const name of ["Summary", "Anomalies", "Chat"]) {
     const tab = page.getByRole("tab", { name, exact: true });
     await tab.scrollIntoViewIfNeeded();
     const box = (await tab.boundingBox())!;
@@ -592,7 +621,8 @@ test("a chart in the chat opens fullscreen over the whole screen", async ({
     },
   });
   await configure(page);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Show a chart of amount by name");
@@ -621,6 +651,7 @@ test("a chart in the chat opens fullscreen over the whole screen", async ({
 
 /** Sort the table by amount through Data Transform (a sort keeps AI results). */
 async function sortByAmount(page: Page) {
+  await openView(page, "Data");
   // The section of Data Transform: a chart has a "Sort" button too
   await page
     .getByRole("button", { name: "Sort", exact: true })
@@ -648,11 +679,13 @@ test("requests cancelled by a sort release their spinners and keep the question"
   });
   await configure(page);
 
+  await openView(page, "Charts");
   await page.getByRole("button", { name: "Generate Charts" }).first().click();
   await expect(
     page.getByRole("button", { name: "Generating..." }).first(),
   ).toBeVisible();
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Which name has the most?");
@@ -661,9 +694,11 @@ test("requests cancelled by a sort release their spinners and keep the question"
 
   await sortByAmount(page);
 
+  await openView(page, "Charts");
   await expect(
     page.getByRole("button", { name: "Generate Charts" }).first(),
   ).toBeEnabled();
+  await openView(page, "AI");
   await expect(
     page.getByText("Which name has the most?", { exact: true }),
   ).toBeVisible();
@@ -714,6 +749,7 @@ test("a remembered key is stored encrypted and still sent after a reload", async
     buffer: Buffer.from("name,amount\nAlice,20\nBob,2"),
   });
   await page.getByRole("button", { name: "Import data", exact: true }).click();
+  await openView(page, "AI");
   await page
     .getByRole("button", { name: "Generate Summary", exact: true })
     .click();
@@ -772,8 +808,10 @@ test("undoing a filter brings the AI results, charts and chat back", async ({
     exact: true,
   });
   await expect(summary).toBeVisible();
+  await openView(page, "Charts");
   await expect(chart).toBeVisible();
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Who is listed?");
@@ -781,17 +819,23 @@ test("undoing a filter brings the AI results, charts and chat back", async ({
   const answer = page.getByText("Two people are listed.", { exact: true });
   await expect(answer).toBeVisible();
 
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByPlaceholder("Value...").fill("Bob");
+  await openView(page, "Charts");
   await expect(chart).toHaveCount(0);
   await expect(page.getByText("AI results set aside")).toBeVisible();
   const paid = calls.filter((call) => call !== "questions").length;
 
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Remove filter 1" }).click();
+  await openView(page, "Charts");
   await expect(chart).toBeVisible();
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await expect(answer).toBeVisible();
+  await openView(page, "AI");
   await page.getByRole("tab", { name: "Summary", exact: true }).click();
   await expect(summary).toBeVisible();
   expect(calls.filter((call) => call !== "questions")).toHaveLength(paid);
@@ -804,6 +848,7 @@ test("undoing a filter brings back the chart suggestions and the selection", asy
     charts: [amountByName, { ...amountByName, title: "Rows by name" }],
   });
   await configure(page);
+  await openView(page, "Charts");
   await page.getByRole("button", { name: "Generate Charts" }).first().click();
   const suggestion = (name: string) =>
     page.getByRole("heading", { level: 4, name, exact: true });
@@ -813,10 +858,14 @@ test("undoing a filter brings back the chart suggestions and the selection", asy
   await expect(chart("Rows by name")).toBeVisible();
 
   const filterAndUndo = async () => {
+    await openView(page, "Data");
     await page.getByRole("button", { name: "Add filter" }).click();
     await page.getByPlaceholder("Value...").fill("Bob");
+    await openView(page, "Charts");
     await expect(suggestion("Amount by name")).toHaveCount(0);
+    await openView(page, "Data");
     await page.getByRole("button", { name: "Remove filter 1" }).click();
+    await openView(page, "Charts");
     await expect(suggestion("Amount by name")).toBeVisible();
     await expect(suggestion("Rows by name")).toBeVisible();
   };
@@ -824,13 +873,17 @@ test("undoing a filter brings back the chart suggestions and the selection", asy
   // One chart left out: a sort and an undone filter keep it out
   await suggestion("Rows by name").click();
   await expect(chart("Rows by name")).toHaveCount(0);
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await filterAndUndo();
   await expect(chart("Amount by name")).toBeVisible();
   await expect(chart("Rows by name")).toHaveCount(0);
   await sortByAmount(page);
-  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reset", exact: true }),
+  ).toBeVisible();
   await page.waitForTimeout(500);
+  await openView(page, "Charts");
   await expect(chart("Rows by name")).toHaveCount(0);
 
   // None selected: the suggestions still come back
@@ -854,6 +907,7 @@ test("cancelling a second analysis keeps the results of the first", async ({
     exact: true,
   });
   await expect(summary).toBeVisible();
+  await openView(page, "Charts");
   await expect(chart).toBeVisible();
   await expect(run).toBeEnabled();
 
@@ -872,6 +926,7 @@ test("cancelling a second analysis keeps the results of the first", async ({
   await page.getByRole("button", { name: "Cancel analysis" }).click();
   await expect(run).toBeEnabled();
   await expect(summary).toBeVisible();
+  await openView(page, "Charts");
   await expect(chart).toBeVisible();
   release();
 });
@@ -897,7 +952,8 @@ test("a first answer still streaming is protected like a finished one", async ({
     });
   expect(await asksBeforeLeaving()).toBe(false);
 
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Who has the most?");
@@ -906,13 +962,15 @@ test("a first answer still streaming is protected like a finished one", async ({
   expect(await asksBeforeLeaving()).toBe(true);
 
   // A filter stops the answer; undoing it brings the question back
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByPlaceholder("Value...").fill("Bob");
   const question = page.getByText("Who has the most?", { exact: true });
   await expect(question).toHaveCount(0);
   await page.getByRole("button", { name: "Remove filter 1" }).click();
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await expect(question).toBeVisible();
   release();
 });
@@ -951,16 +1009,19 @@ test("a column being hidden is not sent with the suggested questions", async ({
   });
   await configure(page, largeCSV);
   await worker.hold();
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Columns", exact: true }).click();
   await page.getByRole("button", { name: "secret", exact: true }).click();
   await expect(page.getByText("Applying transforms…")).toBeVisible();
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page.waitForTimeout(500);
   expect(sent).toHaveLength(0);
 
   await worker.release();
   await expect(page.getByText("Applying transforms…")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toContain("person-1");
   expect(sent[0]).not.toContain("hidden-1");
@@ -978,13 +1039,15 @@ test("an answer stopped by a filter on a large file comes back with an undo", as
     await route.abort().catch(() => undefined);
   });
   await configure(page, largeCSV);
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await page
     .getByPlaceholder("Ask a question about your data...")
     .fill("Who has the most?");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(page.getByText("Analyzing...", { exact: true })).toBeVisible();
 
+  await openView(page, "Data");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByRole("button", { name: "Add filter" }).click();
   await page.getByPlaceholder("Value...").fill("person-12");
@@ -992,7 +1055,8 @@ test("an answer stopped by a filter on a large file comes back with an undo", as
   await expect(page.getByText("AI results set aside")).toBeVisible();
   await expect(question).toHaveCount(0);
   await page.getByRole("button", { name: "Remove filter 1" }).click();
-  await page.getByRole("tab", { name: "Custom Query", exact: true }).click();
+  await openView(page, "AI");
+  await page.getByRole("tab", { name: "Chat", exact: true }).click();
   await expect(question).toBeVisible();
   release();
 });
@@ -1010,17 +1074,19 @@ test("charts on screen stay when new suggestions are unusable", async ({
   });
   const run = page.getByRole("button", { name: "Run Complete Analysis" });
   await run.click();
+  await openView(page, "Charts");
   await expect(chart).toBeVisible();
   await expect(run).toBeEnabled();
 
   answers.charts = [{ ...amountByName, xColumn: "invented" }];
   await run.click();
   await expect(page.getByText("Some analyses failed.")).toBeVisible();
+  await openView(page, "Charts");
   await expect(chart).toBeVisible();
   await page
     .getByRole("button", { name: /Generate Charts|Regenerate/ })
     .first()
     .click();
-  await expect(page.getByText("Generation Failed")).toBeVisible();
+  await expect(page.getByText("Generation Failed", { exact: true })).toBeVisible();
   await expect(chart).toBeVisible();
 });

@@ -97,3 +97,16 @@ export async function slowWorker(page: Page, kind: "import" | "transform") {
     release: () => run("release"),
   };
 }
+
+/**
+ * Show a view of an open file. The AI panel is always beside the others on a
+ * wide screen, and has a tab of its own on a phone.
+ */
+export async function openView(
+  page: Page,
+  name: "Data" | "Charts" | "Compare" | "AI",
+) {
+  const tab = page.getByRole("tab", { name, exact: true });
+  if (name === "AI" && page.viewportSize()!.width >= 1024) return;
+  await tab.click();
+}
