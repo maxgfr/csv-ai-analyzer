@@ -1,3 +1,10 @@
+# [2.4.0](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.3.1...v2.4.0) (2026-12-28)
+
+### Features
+
+* **charts:** write short axis values and leave out what a chart does not need ([658e9ee](https://github.com/maxgfr/csv-ai-analyzer/commit/658e9eeb0bcef01494e8df7bb1fd2b54c9f0dd8a))
+* share an analysis, pick a color theme and see the shape of each column ([13005ca](https://github.com/maxgfr/csv-ai-analyzer/commit/13005cad0e91e9728154a10775ee1cf8955310b9))
+
 ## [2.3.1](https://github.com/maxgfr/csv-ai-analyzer/compare/v2.3.0...v2.3.1) (2026-12-28)
 
 ### Bug Fixes
